@@ -108,7 +108,8 @@ input[type=number]{width:7em}
     <div class="row"><div class="seg"><button type="button" id="mC" aria-pressed="true">度数</button><button type="button" id="mD" aria-pressed="false">確率密度</button></div>
       <button class="btn" type="button" id="bScott">おすすめの幅</button></div>
     <div class="row"><label class="chk"><input type="checkbox" id="showFit" checked><span>ガウス曲線（オレンジ）を表示</span></label></div>
-    <div class="row" id="prevRow" hidden><label class="chk"><input type="checkbox" id="showPrev"><span>前の測定（<span id="prevName"></span>）を青い線で重ねる</span></label></div>
+    <div id="prevRow" hidden><div class="row"><label class="chk"><input type="checkbox" id="showPrev"><span>前の測定（<span id="prevName"></span>）のヒストグラムを青い線で重ねる</span></label></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="showPrevFit"><span>前の測定のガウス曲線（青い点線）を重ねる</span></label></div></div>
     <div class="mute" id="prevStat"></div>
     <div class="stats" id="s2"></div>
   </div>
@@ -2393,7 +2394,7 @@ function hist(c, v, o) {
   let ymax = 0; cnt.forEach((k, i) => { if (inR(i)) ymax = Math.max(ymax, yv(k)); });
   if (pc) pc.forEach((k, i) => { if (inR(i)) ymax = Math.max(ymax, yv(k, pv.length)); });
   if (o.curve) ymax = Math.max(ymax, o.dens ? o.peak : o.peak * n * w);
-  if (o.curve2) ymax = Math.max(ymax, o.dens ? o.peak2 : o.peak2 * n * w); ymax = (ymax || 1) * 1.1;
+  if (o.curve2) ymax = Math.max(ymax, o.dens ? o.peak2 : o.peak2 * (o.n2 ?? n) * w); ymax = (ymax || 1) * 1.1;
   const L = W < 420 ? 44 : 54;
   const A = axes(x, W, H, L, 38, lo, hi, ymax, C, o.xl, o.dens ? '確率密度' : '度数', y => (o.dens ? +y.toPrecision(2) + '' : Math.round(y) + ''));
   x.save(); x.beginPath(); x.rect(L, 0, A.pw, 12 + A.ph); x.clip();
@@ -2407,7 +2408,7 @@ function hist(c, v, o) {
     x.fillStyle = C.acc; x.beginPath(); x.moveTo(mx0 - 7, 12); x.lineTo(mx0 + 7, 12); x.lineTo(mx0, 24); x.closePath(); x.fill();
   }
   if (o.curve) { x.strokeStyle = C.acc; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 240; i++) { const z = lo + (hi - lo) * i / 240, y = o.curve(z) * (o.dens ? 1 : n * w); i ? x.lineTo(A.X(z), A.Y(y)) : x.moveTo(A.X(z), A.Y(y)); } x.stroke(); }
-  if (o.curve2) { x.strokeStyle = C.prev; x.lineWidth = 2.5; x.setLineDash([7, 5]); x.beginPath(); for (let i = 0; i <= 240; i++) { const z = lo + (hi - lo) * i / 240, y = o.curve2(z) * (o.dens ? 1 : n * w); i ? x.lineTo(A.X(z), A.Y(y)) : x.moveTo(A.X(z), A.Y(y)); } x.stroke(); x.setLineDash([]); }
+  if (o.curve2) { x.strokeStyle = C.prev; x.lineWidth = 2.5; x.setLineDash([7, 5]); x.beginPath(); for (let i = 0; i <= 240; i++) { const z = lo + (hi - lo) * i / 240, y = o.curve2(z) * (o.dens ? 1 : (o.n2 ?? n) * w); i ? x.lineTo(A.X(z), A.Y(y)) : x.moveTo(A.X(z), A.Y(y)); } x.stroke(); x.setLineDash([]); }
   x.restore();
   let shown = 0; for (let i = 0; i < nb; i++) if (inR(i)) shown++;
   return shown;
@@ -2446,7 +2447,8 @@ function render(final) {
   // ②
   if (tab === 't2' || final) {
     const ws = +$('ws').value || 0, we = +$('we').value || STOP;
-    const pvv = prev && $('showPrev').checked ? (() => { const s2 = [prev.x, prev.y, prev.z, prev.a][ci]; const o = []; prev.t.forEach((tt, i) => { if (tt >= ws && tt <= we) o.push(s2[i]); }); return o; })() : null;
+    const usePrev = prev && ($('showPrev').checked || $('showPrevFit').checked);
+    const pvv = usePrev ? (() => { const s2 = [prev.x, prev.y, prev.z, prev.a][ci]; const o = []; prev.t.forEach((tt, i) => { if (tt >= ws && tt <= we) o.push(s2[i]); }); return o; })() : null;
     const pst = pvv ? stats(pvv) : null;
     if (st) {
       let w, msg = '';
@@ -2460,12 +2462,12 @@ function render(final) {
           else msg = '階級の幅を決めています（区間に入ってから2秒）…';
         }
         w = lockW ?? 0.002;
-        if (pst && !msg) w = Math.min(w, 3.49 * pst.sd * Math.cbrt(1 / pst.n));
+        if (pst && !msg && $('showPrev').checked) w = Math.min(w, 3.49 * pst.sd * Math.cbrt(1 / pst.n));
       }
       $('w2').disabled = $('fixW').checked; $('w2').value = w2pos(w);
       let lo = Math.min(st.m - 4 * st.sd, pst ? pst.m - 4 * pst.sd : Infinity), hi = Math.max(st.m + 4 * st.sd, pst ? pst.m + 4 * pst.sd : -Infinity);
       if ($('fixR').checked) { const a = +$('fixRlo').value, b = +$('fixRhi').value; if (isFinite(a) && isFinite(b) && b > a) { lo = a; hi = b; } }
-      const nb = hist($('c2'), v, { w, dens, msg, prev: pvv, mark: cur, markIn: curIn, curve: $('showFit').checked ? gauss(st.m, st.sd) : null, peak: 1 / (st.sd * Math.sqrt(2 * Math.PI)), band: [st.m - st.sd, st.m + st.sd], lo, hi, xl: NAMES[ci] + '（' + unit + '）' });
+      const nb = hist($('c2'), v, { w, dens, msg, prev: $('showPrev').checked ? pvv : null, curve2: pst && $('showPrevFit').checked ? gauss(pst.m, pst.sd) : null, peak2: pst ? 1 / (pst.sd * Math.sqrt(2 * Math.PI)) : 0, n2: pst ? pst.n : null, mark: cur, markIn: curIn, curve: $('showFit').checked ? gauss(st.m, st.sd) : null, peak: 1 / (st.sd * Math.sqrt(2 * Math.PI)), band: [st.m - st.sd, st.m + st.sd], lo, hi, xl: NAMES[ci] + '（' + unit + '）' });
       $('w2v').textContent = msg ? '決定中…' : g3(w, 2) + ' ' + unit + '（表示 ' + nb + ' 階級）' + ($('fixW').checked ? '・固定' : running && !userW ? '・測定中は固定' : '');
       const zz = (one.v - st.m) / st.sd;
       $('s2').innerHTML = statsHTML([['データ数 N', st.n], ['平均', f(st.m, 4)], ['標準偏差 σ（1回の値のばらつき）', g3(st.sd), '', true], ['平均の不確かさ σ/√N', g3(st.sem, 2)], ['±σ 内の割合', f(st.p1, 1) + '%', '理論 68.3%'], ['±2σ 内の割合', f(st.p2, 1) + '%', '理論 95.4%'], ['①の値', f(one.v, 3)], ['①の値は平均から', (isFinite(zz) ? (zz >= 0 ? '+' : '') + zz.toFixed(2) : '―') + ' σ']]);
@@ -2531,14 +2533,14 @@ $('mC').onclick = () => mode(false); $('mD').onclick = () => mode(true);
 ['comp', 'ws', 'we'].forEach(id => $(id).onchange = () => { userW = false; if (!running) lockW = null; render(true); });
 $('fixW').onchange = () => { if ($('fixW').checked && !$('fixWv').value) $('fixWv').value = g3(pos2w(+$('w2').value), 2); render(true); };
 $('fixR').onchange = () => { if ($('fixR').checked && !$('fixRlo').value) { const ci = +$('comp').value, v = win().map(i => series(ci)[i]), s = stats(v); if (s) { $('fixRlo').value = g3(s.m - 4 * s.sd, 5); $('fixRhi').value = g3(s.m + 4 * s.sd, 5); } } render(true); };
-['fixWv', 'fixRlo', 'fixRhi', 'showPrev', 'showFit', 'showAn'].forEach(id => $(id).onchange = () => render(true));
+['fixWv', 'fixRlo', 'fixRhi', 'showPrev', 'showPrevFit', 'showFit', 'showAn'].forEach(id => $(id).onchange = () => render(true));
 let resetArm = 0;
 $('bReset').onclick = () => {
   if (!resetArm) { resetArm = setTimeout(() => { resetArm = 0; $('bReset').textContent = 'リセット'; }, 3000); $('bReset').textContent = 'もう一度押すと消去'; return; }
   clearTimeout(resetArm); resetArm = 0; $('bReset').textContent = 'リセット';
   if (running) stop();
   clear(); prev = null; measureNo = 0; lockW = null; userW = false; source = '';
-  $('prevRow').hidden = true; $('showPrev').checked = false; $('bStart').textContent = '開始';
+  $('prevRow').hidden = true; $('showPrev').checked = false; $('showPrevFit').checked = false; $('bStart').textContent = '開始';
   $('chk').innerHTML = '<tr><td colspan="2" class="mute">測定すると表示されます。</td></tr>';
   $('state').textContent = 'データを消しました。スマホを机に置いて「開始」を押してください。';
   render(true);
