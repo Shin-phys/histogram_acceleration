@@ -17,6 +17,10 @@ h1{font-size:19px;margin:0;flex:1 1 auto}
 .prog i{display:block;height:100%;width:0;background:var(--acc)}
 .state{font-size:13px;color:var(--mute);margin-top:4px;flex:1 1 auto}
 .srow{display:flex;align-items:center;gap:8px}
+.live{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--accs)}
+.live b{font-size:26px;font-weight:700;color:var(--ink)}
+.live .mute{font-size:13px}
+.live[hidden]{display:none}
 .btn.sm{font-size:13px;min-height:36px;padding:4px 10px;flex:none;margin-top:4px}
 nav{display:flex;overflow-x:auto;gap:2px;margin-top:6px;scrollbar-width:none}
 nav button{flex:none;border:0;background:none;color:var(--mute);font:inherit;font-size:15px;padding:10px 12px;border-bottom:3px solid transparent;min-height:44px;cursor:pointer}
@@ -75,6 +79,7 @@ input[type=number]{width:7em}
   </div>
   <div class="prog"><i id="pbar"></i></div>
   <div class="srow"><div class="state" id="state">スマホを机に置いて「開始」を押し、22秒間さわらずに待ちます。</div><button class="btn sm" id="bReset" type="button">リセット</button></div>
+  <div class="live" id="live" hidden><span class="mute">いまの値</span> <b class="num" id="liveV">―</b> <span class="mute" id="liveN"></span></div>
   <nav role="tablist">
     <button role="tab" data-t="t1" aria-selected="true">① 1回の測定</button>
     <button role="tab" data-t="t2" aria-selected="false">② 分布を見る</button>
@@ -2335,7 +2340,7 @@ function stop() {
   if (!running) return;
   running = false; window.removeEventListener('devicemotion', handler); handler = null;
   $('bStart').disabled = false; $('bStop').disabled = true; $('bStart').textContent = 'もう一度';
-  cancelAnimationFrame(raf); render(true);
+  cancelAnimationFrame(raf); $('live').hidden = true; render(true);
 }
 function loop() {
   raf = requestAnimationFrame(loop);
@@ -2395,6 +2400,12 @@ function hist(c, v, o) {
   if (o.band) { x.fillStyle = C.accs; x.fillRect(A.X(o.band[0]), 12, A.X(o.band[1]) - A.X(o.band[0]), A.ph); }
   x.fillStyle = C.bar; cnt.forEach((k, i) => { if (!k) return; const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w), g = b - a > 4 ? 1 : 0; x.fillRect(a + g / 2, A.Y(yv(k)), Math.max(.8, b - a - g), 12 + A.ph - A.Y(yv(k))); });
   if (pc) { x.strokeStyle = C.prev; x.lineWidth = 2; x.beginPath(); pc.forEach((k, i) => { const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w), y = A.Y(yv(k, pv.length)); if (i === 0) x.moveTo(a, 12 + A.ph); x.lineTo(a, y); x.lineTo(b, y); }); x.lineTo(A.X(st0 + nb * w), 12 + A.ph); x.stroke(); }
+  if (o.mark != null && isFinite(o.mark)) {
+    const i = Math.floor((o.mark - st0) / w);
+    if (o.markIn && i >= 0 && i < nb && cnt[i]) { const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w); x.fillStyle = C.acc; x.fillRect(a, A.Y(yv(cnt[i])), Math.max(2, b - a), 12 + A.ph - A.Y(yv(cnt[i]))); }
+    const mx0 = A.X(o.mark); x.strokeStyle = C.acc; x.lineWidth = 1.5; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(mx0, 12); x.lineTo(mx0, 12 + A.ph); x.stroke(); x.setLineDash([]);
+    x.fillStyle = C.acc; x.beginPath(); x.moveTo(mx0 - 7, 12); x.lineTo(mx0 + 7, 12); x.lineTo(mx0, 24); x.closePath(); x.fill();
+  }
   if (o.curve) { x.strokeStyle = C.acc; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 240; i++) { const z = lo + (hi - lo) * i / 240, y = o.curve(z) * (o.dens ? 1 : n * w); i ? x.lineTo(A.X(z), A.Y(y)) : x.moveTo(A.X(z), A.Y(y)); } x.stroke(); }
   if (o.curve2) { x.strokeStyle = C.prev; x.lineWidth = 2.5; x.setLineDash([7, 5]); x.beginPath(); for (let i = 0; i <= 240; i++) { const z = lo + (hi - lo) * i / 240, y = o.curve2(z) * (o.dens ? 1 : n * w); i ? x.lineTo(A.X(z), A.Y(y)) : x.moveTo(A.X(z), A.Y(y)); } x.stroke(); x.setLineDash([]); }
   x.restore();
@@ -2428,6 +2439,9 @@ function render(final) {
   $('t1lbl').textContent = NAMES[+$('comp').value] + (t >= T1 ? '（5秒の時点で止めた値）' : '（最初の5秒間は動き続け、5秒で止まります）');
   if (!final && tab === 't1') return;
   const ci = +$('comp').value, idx = win(), s = series(ci), v = idx.map(i => s[i]), st = stats(v);
+  const L = R.t.length - 1, cur = running && L >= 0 ? s[L] : null, curIn = running && L >= 0 && R.t[L] >= (+$('ws').value || 0) && R.t[L] <= (+$('we').value || STOP);
+  $('live').hidden = !(running && tab !== 't1' && L >= 0);
+  if (running && L >= 0) { $('liveV').textContent = cur.toFixed(3) + ' m/s²'; $('liveN').textContent = curIn ? `→ ②のヒストグラムに追加中（${v.length} 個目）` : (R.t[L] < (+$('ws').value || 0) ? '（区間の前：ヒストグラムには入りません）' : '（区間の後：ヒストグラムには入りません）'); }
   const unit = 'm/s²';
   // ②
   if (tab === 't2' || final) {
@@ -2451,7 +2465,7 @@ function render(final) {
       $('w2').disabled = $('fixW').checked; $('w2').value = w2pos(w);
       let lo = Math.min(st.m - 4 * st.sd, pst ? pst.m - 4 * pst.sd : Infinity), hi = Math.max(st.m + 4 * st.sd, pst ? pst.m + 4 * pst.sd : -Infinity);
       if ($('fixR').checked) { const a = +$('fixRlo').value, b = +$('fixRhi').value; if (isFinite(a) && isFinite(b) && b > a) { lo = a; hi = b; } }
-      const nb = hist($('c2'), v, { w, dens, msg, prev: pvv, curve: $('showFit').checked ? gauss(st.m, st.sd) : null, peak: 1 / (st.sd * Math.sqrt(2 * Math.PI)), band: [st.m - st.sd, st.m + st.sd], lo, hi, xl: NAMES[ci] + '（' + unit + '）' });
+      const nb = hist($('c2'), v, { w, dens, msg, prev: pvv, mark: cur, markIn: curIn, curve: $('showFit').checked ? gauss(st.m, st.sd) : null, peak: 1 / (st.sd * Math.sqrt(2 * Math.PI)), band: [st.m - st.sd, st.m + st.sd], lo, hi, xl: NAMES[ci] + '（' + unit + '）' });
       $('w2v').textContent = msg ? '決定中…' : g3(w, 2) + ' ' + unit + '（表示 ' + nb + ' 階級）' + ($('fixW').checked ? '・固定' : running && !userW ? '・測定中は固定' : '');
       const zz = (one.v - st.m) / st.sd;
       $('s2').innerHTML = statsHTML([['データ数 N', st.n], ['平均', f(st.m, 4)], ['標準偏差 σ（1回の値のばらつき）', g3(st.sd), '', true], ['平均の不確かさ σ/√N', g3(st.sem, 2)], ['±σ 内の割合', f(st.p1, 1) + '%', '理論 68.3%'], ['±2σ 内の割合', f(st.p2, 1) + '%', '理論 95.4%'], ['①の値', f(one.v, 3)], ['①の値は平均から', (isFinite(zz) ? (zz >= 0 ? '+' : '') + zz.toFixed(2) : '―') + ' σ']]);
@@ -2468,9 +2482,10 @@ function render(final) {
       x.fillStyle = C.accs; x.fillRect(A.X(+$('ws').value), 12, A.X(+$('we').value) - A.X(+$('ws').value), A.ph);
       x.fillStyle = C.mute; x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(mx.toFixed(3), (W < 420 ? 50 : 58) - 4, Yv(mx)); x.fillText(mn.toFixed(3), (W < 420 ? 50 : 58) - 4, Yv(mn));
       x.strokeStyle = C.bar; x.lineWidth = 1; x.beginPath(); R.t.forEach((tt, i) => { i ? x.lineTo(A.X(tt), Yv(s[i])) : x.moveTo(A.X(tt), Yv(s[i])); }); x.stroke();
+      if (cur != null) { x.fillStyle = C.acc; x.beginPath(); x.arc(A.X(R.t[L]), Yv(cur), 5, 0, 7); x.fill(); }
     }
     const sa = stats(s);
-    hist($('c3b'), s, { w: sa ? Math.max(sa.sd / 4, (sa.mx - sa.mn) / 120) : 1, dens: false, xl: NAMES[ci] + '（' + unit + '）' });
+    hist($('c3b'), s, { w: sa ? Math.max(sa.sd / 4, (sa.mx - sa.mn) / 120) : 1, dens: false, mark: cur, markIn: cur != null, xl: NAMES[ci] + '（' + unit + '）' });
   }
   // ④
   if (tab === 't4' || final) {
@@ -2482,7 +2497,9 @@ function render(final) {
       const sM = Math.sqrt(q / 3), sr = stats(rr);
       const hiR = Math.max(5 * sM, sr.mx), an = anisoPdf(sx.sd, sy.sd, sz.sd, hiR * 1.05);
       const ratio = Math.max(sx.sd, sy.sd, sz.sd) / Math.min(sx.sd, sy.sd, sz.sd);
-      hist($('c4'), rr, { w: 3.49 * sr.sd * Math.cbrt(1 / sr.n), dens: false, curve: maxwell(sM), peak: maxwell(sM)(Math.SQRT2 * sM), curve2: $('showAn').checked ? an : null, peak2: an.peak, lo: 0, hi: hiR, xl: '|Δa|（' + unit + '）' });
+      const rCur = curIn ? Math.hypot(R.x[L] - sx.m, R.y[L] - sy.m, R.z[L] - sz.m) : null;
+      if (running && tab === 't4' && L >= 0) { const rr0 = Math.hypot(R.x[L] - sx.m, R.y[L] - sy.m, R.z[L] - sz.m); $('liveV').textContent = '|Δa| ＝ ' + rr0.toFixed(4) + ' m/s²'; $('liveN').textContent = curIn ? `→ ④のヒストグラムに追加中（${rr.length} 個目）` : '（区間の外：ヒストグラムには入りません）'; }
+      hist($('c4'), rr, { w: 3.49 * sr.sd * Math.cbrt(1 / sr.n), dens: false, mark: rCur, markIn: rCur != null, curve: maxwell(sM), peak: maxwell(sM)(Math.SQRT2 * sM), curve2: $('showAn').checked ? an : null, peak2: an.peak, lo: 0, hi: hiR, xl: '|Δa|（' + unit + '）' });
       $('n4').innerHTML = `σの最大÷最小 ＝ <b class="num">${ratio.toFixed(2)}</b>　` + (ratio < 1.25 ? '<span class="good">3成分のばらつきがほぼそろっているので、マクスウェル分布の形に近くなります。</span>' : '<span class="warn">3成分のばらつきがそろっていないので、マクスウェル分布（オレンジ）からずれます。</span>青い点線は、各成分のσを使って計算した分布です。');
       const vs = sx.sd ** 2 + sy.sd ** 2 + sz.sd ** 2;
       $('s4').innerHTML = statsHTML([['データ数 N', rr.length], ['|Δa| の平均', g3(m)], ['⟨|Δa|²⟩', g3(q * 1e6), '×10⁻⁶ (m/s²)²', true], ['σx²＋σy²＋σz²', g3(vs * 1e6), '×10⁻⁶ (m/s²)²', true], ['σx', g3(sx.sd)], ['σy', g3(sy.sd)], ['σz', g3(sz.sd)], ['山の位置の予想 √2·s', g3(Math.SQRT2 * sM)]]);
