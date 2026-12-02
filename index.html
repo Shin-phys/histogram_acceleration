@@ -2337,7 +2337,7 @@ const WMIN = 0.0002, WMAX = 0.5;
 const w2pos = w => Math.round(1000 * Math.log(w / WMIN) / Math.log(WMAX / WMIN));
 const pos2w = p => WMIN * (WMAX / WMIN) ** (p / 1000);
 
-const col = () => { const g = k => getComputedStyle($(k)).color; return { ink: g('cInk'), mute: g('cMute'), line: g('cLine'), bar: g('cBar'), acc: g('cAcc'), accs: g('cAccs'), prev: g('cPrev'), c3: g('cC3') }; };
+const col = () => { const g = k => getComputedStyle($(k)).color; return { panel: getComputedStyle(document.querySelector('.card') || document.body).backgroundColor, ink: g('cInk'), mute: g('cMute'), line: g('cLine'), bar: g('cBar'), acc: g('cAcc'), accs: g('cAccs'), prev: g('cPrev'), c3: g('cC3') }; };
 const f = (v, d) => (isFinite(v) ? v.toFixed(d) : '―');
 const g3 = (v, n = 3) => { if (!isFinite(v)) return '―'; if (v === 0) return '0'; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(v)))); return v.toFixed(Math.min(d, 8)); };
 const clear = () => { for (const k in R) R[k] = []; };
@@ -2459,8 +2459,12 @@ function hist(c, v, o) {
   const EB = (o.ebars || []).filter(q => isFinite(q.m) && isFinite(q.e)), TOP = EB.length ? 16 + EB.length * 16 : 12;
   const A = axes(x, W, H, L, 38, lo, hi, ymax, C, o.xl, o.dens ? '確率密度' : '度数', y => (o.dens ? +y.toPrecision(2) + '' : Math.round(y) + ''), TOP);
   EB.forEach((q, k) => { const y = 10 + k * 16, a = A.X(q.m - q.e), b = A.X(q.m + q.e), c0 = A.X(q.m); x.strokeStyle = q.color; x.fillStyle = q.color; x.lineWidth = 2; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.moveTo(a, y - 4); x.lineTo(a, y + 4); x.moveTo(b, y - 4); x.lineTo(b, y + 4); x.stroke(); x.beginPath(); x.arc(c0, y, 3.5, 0, 7); x.fill();
-    const lab = q.m.toFixed(4); x.font = '600 12px system-ui,sans-serif'; x.textBaseline = 'middle'; const tw = x.measureText(lab).width;
-    if (b + 6 + tw <= W - 2) { x.textAlign = 'left'; x.fillText(lab, b + 6, y); } else { x.textAlign = 'right'; x.fillText(lab, Math.max(tw + 2, a - 6), y); } });
+    const lab = q.label || q.m.toFixed(4); x.font = '600 12px system-ui,sans-serif'; x.textBaseline = 'middle'; const tw = x.measureText(lab).width;
+    let tx = W - 4, halo = false;
+    if (b + 6 > tx - tw) { if (a - 6 - tw >= 2) tx = a - 6; else halo = true; }
+    x.textAlign = 'right';
+    if (halo) { x.save(); x.lineWidth = 4; x.strokeStyle = C.panel || getComputedStyle(document.body).backgroundColor; x.strokeText(lab, tx, y); x.restore(); }
+    x.fillText(lab, tx, y); });
   x.save(); x.beginPath(); x.rect(L, A.top - 4, A.pw, A.ph + 4); x.clip();
   if (o.band && !o.curvesOnly) { x.fillStyle = C.accs; x.fillRect(A.X(o.band[0]), A.top, A.X(o.band[1]) - A.X(o.band[0]), A.ph); }
   if (!o.curvesOnly) { x.fillStyle = C.bar; cnt.forEach((k, i) => { if (!k) return; const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w), g = b - a > 4 ? 1 : 0; x.fillRect(a + g / 2, A.Y(yv(k)), Math.max(.8, b - a - g), A.top + A.ph - A.Y(yv(k))); }); }
@@ -2477,6 +2481,13 @@ function hist(c, v, o) {
   x.restore();
   let shown = 0; for (let i = 0; i < nb; i++) if (inR(i)) shown++;
   return shown;
+}
+function fmtPM(m, e, sig) {
+  if (!isFinite(m) || !isFinite(e) || e <= 0) return isFinite(m) ? m.toFixed(4) : '―';
+  const lead = +String(e.toExponential(0))[0];
+  const n = sig === 1 && lead === 1 ? 2 : sig;
+  const d = Math.max(0, Math.min(8, n - 1 - Math.floor(Math.log10(e))));
+  return m.toFixed(d) + ' ± ' + (+e.toPrecision(n)).toFixed(d);
 }
 const gauss = (m, s) => z => Math.exp(-((z - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
 function anisoPdf(sx, sy, sz, rmax) {
@@ -2541,12 +2552,13 @@ function render(final) {
       const gp = s => 1 / (s.sd * Math.sqrt(2 * Math.PI));
       const curveList = curvesOnly ? ov.map(q => ({ fn: gauss(q.st.m, q.st.sd), peak: gp(q.st), n: q.st.n, color: q.color })) : [];
       const ebOf = s => (ebMode === 's' ? s.sd : s.sem);
-      const ebars = ebMode === 'n' || msg ? [] : [{ m: st.m, e: ebOf(st), color: curvesOnly || $('showFit').checked ? C2.acc : C2.bar }].concat(ov.map(q => ({ m: q.st.m, e: ebOf(q.st), color: q.color })));
+      const ebLab = s => fmtPM(s.m, ebOf(s), ebMode === 's' ? 2 : 1) + (ebMode === 's' ? '（σ）' : '（σ/√N）');
+      const ebars = ebMode === 'n' || msg ? [] : [{ m: st.m, e: ebOf(st), label: ebLab(st), color: curvesOnly || $('showFit').checked ? C2.acc : C2.bar }].concat(ov.map(q => ({ m: q.st.m, e: ebOf(q.st), label: ebLab(q.st), color: q.color })));
       const nb = hist($('c2'), v, { w, dens: dens || curvesOnly, msg, curvesOnly, ebars, ovs: curvesOnly ? [] : ov.map(q => ({ v: q.v, color: q.color })), curveList, mark: cur, markIn: curIn, curve: ($('showFit').checked || curvesOnly) ? gauss(st.m, st.sd) : null, peak: 1 / (st.sd * Math.sqrt(2 * Math.PI)), band: [st.m - st.sd, st.m + st.sd], lo, hi, xl: NAMES[ci] + '（' + unit + '）' });
       $('w2v').textContent = msg ? '決定中…' : g3(w, 2) + ' ' + unit + '（表示 ' + nb + ' 階級）' + ($('fixW').checked ? '・固定' : running && !userW ? '・測定中は固定' : '');
       const zz = (one.v - st.m) / st.sd;
       $('s2').innerHTML = statsHTML([['データ数 N', st.n], ['平均', f(st.m, 4)], ['標準偏差 σ（1回の値のばらつき）', g3(st.sd), '', true], ['平均の不確かさ σ/√N', g3(st.sem, 2)], ['±σ 内の割合', f(st.p1, 1) + '%', '理論 68.3%'], ['±2σ 内の割合', f(st.p2, 1) + '%', '理論 95.4%'], ['①の値', f(one.v, 3)], ['①の値は平均から', (isFinite(zz) ? (zz >= 0 ? '+' : '') + zz.toFixed(2) : '―') + ' σ']]);
-      $('cmpLegend').innerHTML = ov.length ? `<div><span class="cur">${curvesOnly ? '<span style="color:var(--acc)">━</span>' : '■'} 今回：${esc((curCond || '―') + '・' + oriAll())}</span>　平均 ${f(st.m, 4)}、σ ${g3(st.sd)}（N＝${st.n}）</div>` + ov.map(q => `<div><span class="${q.cls}">━ ${esc(q.h.no + (q.h.no === 'サンプル' ? '' : '回目') + '：' + q.h.cond + '・' + q.h.ori)}</span>　平均 ${f(q.st.m, 4)}、σ ${g3(q.st.sd)}（N＝${q.st.n}）</div>`).join('') + (curvesOnly ? '<div class="mute">曲線は、それぞれの平均とσから描いたガウス分布です（縦軸は確率密度）。</div>' : '') : '';
+      $('cmpLegend').innerHTML = ov.length ? `<div><span class="cur">${curvesOnly ? '<span style="color:var(--acc)">━</span>' : '■'} 今回：${esc((curCond || '―') + '・' + oriAll())}</span>　平均 ${f(st.m, 4)}、σ ${g3(st.sd)}（N＝${st.n}）</div>` + ov.map(q => `<div><span class="${q.cls}">━ ${esc(q.h.no + (q.h.no === 'サンプル' ? '' : '回目') + '：' + q.h.cond + '・' + q.h.ori)}</span>　平均 ${f(q.st.m, 4)}、σ ${g3(q.st.sd)}（N＝${q.st.n}）</div>`).join('') + (() => { const ss = [st.sd].concat(ov.map(q => q.st.sd)), r = Math.max(...ss) / Math.min(...ss); return `<div class="mute">σの比（最大÷最小）＝ ${r < 10 ? r.toFixed(1) : r.toFixed(0)} 倍</div>`; })() + (curvesOnly ? '<div class="mute">曲線は、それぞれの平均とσから描いたガウス分布です（縦軸は確率密度）。</div>' : '') : '';
     } else { hist($('c2'), [], {}); $('s2').innerHTML = ''; $('cmpLegend').textContent = ''; }
   }
   // ③
