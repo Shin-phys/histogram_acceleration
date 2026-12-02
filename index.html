@@ -2456,9 +2456,11 @@ function hist(c, v, o) {
   if (o.curve) ymax = Math.max(ymax, o.dens ? o.peak : o.peak * n * w);
   if (o.curve2) ymax = Math.max(ymax, o.dens ? o.peak2 : o.peak2 * (o.n2 ?? n) * w); ymax = (ymax || 1) * 1.1;
   const L = W < 420 ? 44 : 54;
-  const EB = (o.ebars || []).filter(q => isFinite(q.m) && isFinite(q.e)), TOP = EB.length ? 14 + EB.length * 14 : 12;
+  const EB = (o.ebars || []).filter(q => isFinite(q.m) && isFinite(q.e)), TOP = EB.length ? 16 + EB.length * 16 : 12;
   const A = axes(x, W, H, L, 38, lo, hi, ymax, C, o.xl, o.dens ? '確率密度' : '度数', y => (o.dens ? +y.toPrecision(2) + '' : Math.round(y) + ''), TOP);
-  EB.forEach((q, k) => { const y = 9 + k * 14, a = A.X(q.m - q.e), b = A.X(q.m + q.e), c0 = A.X(q.m); x.strokeStyle = q.color; x.fillStyle = q.color; x.lineWidth = 2; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.moveTo(a, y - 4); x.lineTo(a, y + 4); x.moveTo(b, y - 4); x.lineTo(b, y + 4); x.stroke(); x.beginPath(); x.arc(c0, y, 3.5, 0, 7); x.fill(); });
+  EB.forEach((q, k) => { const y = 10 + k * 16, a = A.X(q.m - q.e), b = A.X(q.m + q.e), c0 = A.X(q.m); x.strokeStyle = q.color; x.fillStyle = q.color; x.lineWidth = 2; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.moveTo(a, y - 4); x.lineTo(a, y + 4); x.moveTo(b, y - 4); x.lineTo(b, y + 4); x.stroke(); x.beginPath(); x.arc(c0, y, 3.5, 0, 7); x.fill();
+    const lab = q.m.toFixed(4); x.font = '600 12px system-ui,sans-serif'; x.textBaseline = 'middle'; const tw = x.measureText(lab).width;
+    if (b + 6 + tw <= W - 2) { x.textAlign = 'left'; x.fillText(lab, b + 6, y); } else { x.textAlign = 'right'; x.fillText(lab, Math.max(tw + 2, a - 6), y); } });
   x.save(); x.beginPath(); x.rect(L, A.top - 4, A.pw, A.ph + 4); x.clip();
   if (o.band && !o.curvesOnly) { x.fillStyle = C.accs; x.fillRect(A.X(o.band[0]), A.top, A.X(o.band[1]) - A.X(o.band[0]), A.ph); }
   if (!o.curvesOnly) { x.fillStyle = C.bar; cnt.forEach((k, i) => { if (!k) return; const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w), g = b - a > 4 ? 1 : 0; x.fillRect(a + g / 2, A.Y(yv(k)), Math.max(.8, b - a - g), A.top + A.ph - A.Y(yv(k))); }); }
