@@ -61,6 +61,7 @@ td:last-child{text-align:right}
 .empty{color:var(--mute);text-align:center;padding:30px 10px}
 .hide{position:absolute;width:0;height:0;overflow:hidden}
 .terms details{border-top:1px solid var(--line)}
+.hint{margin-top:10px;padding:10px 12px;border:1.5px dashed var(--prev);border-radius:10px;font-size:14px;line-height:1.6}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);min-height:40px}
 .chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .pv{color:var(--prev);font-weight:700}
@@ -108,6 +109,7 @@ input[type=number]{width:7em}
     <div class="row"><div class="seg"><button type="button" id="mC" aria-pressed="true">度数</button><button type="button" id="mD" aria-pressed="false">確率密度</button></div>
       <button class="btn" type="button" id="bScott">おすすめの幅</button></div>
     <div class="row"><label class="chk"><input type="checkbox" id="showFit" checked><span>ガウス曲線（オレンジ）を表示</span></label></div>
+    <div class="hint" id="prevHint"><b>比べてみよう</b>　測定が終わったあと上の「2回目を測る」を押すと、ここで<b>前の測定と重ねて</b>比べられます（例：1回目は机の上、2回目は手で持って）。</div>
     <div id="prevRow" hidden><div class="row"><label class="chk"><input type="checkbox" id="showPrev"><span>前の測定（<span id="prevName"></span>）のヒストグラムを青い線で重ねる</span></label></div>
     <div class="row"><label class="chk"><input type="checkbox" id="showPrevFit"><span>前の測定のガウス曲線（青い点線）を重ねる</span></label></div></div>
     <div class="mute" id="prevStat"></div>
@@ -2313,7 +2315,7 @@ const col = () => { const g = k => getComputedStyle($(k)).color; return { ink: g
 const f = (v, d) => (isFinite(v) ? v.toFixed(d) : '―');
 const g3 = (v, n = 3) => { if (!isFinite(v)) return '―'; if (v === 0) return '0'; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(v)))); return v.toFixed(Math.min(d, 8)); };
 const clear = () => { for (const k in R) R[k] = []; };
-function snapshot() { if (R.t.length > 50) { const d = new Date(); prev = { t: R.t.slice(), x: R.x.slice(), y: R.y.slice(), z: R.z.slice(), a: R.a.slice(), label: source === 'sample' ? 'サンプル' : (measureNo + '回目（' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '）') }; $('prevRow').hidden = false; $('prevName').textContent = prev.label; } }
+function snapshot() { if (R.t.length > 50) { const d = new Date(); prev = { t: R.t.slice(), x: R.x.slice(), y: R.y.slice(), z: R.z.slice(), a: R.a.slice(), label: source === 'sample' ? 'サンプル' : (measureNo + '回目（' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '）') }; $('prevRow').hidden = false; $('prevHint').hidden = true; $('prevName').textContent = prev.label; } }
 const push = (t, x, y, z) => { R.t.push(t); R.x.push(x); R.y.push(y); R.z.push(z); R.a.push(Math.hypot(x, y, z)); };
 const series = i => [R.x, R.y, R.z, R.a][i];
 
@@ -2340,7 +2342,7 @@ async function start() {
 function stop() {
   if (!running) return;
   running = false; window.removeEventListener('devicemotion', handler); handler = null;
-  $('bStart').disabled = false; $('bStop').disabled = true; $('bStart').textContent = 'もう一度';
+  $('bStart').disabled = false; $('bStop').disabled = true; $('bStart').textContent = (measureNo + 1) + '回目を測る';
   cancelAnimationFrame(raf); $('live').hidden = true; render(true);
 }
 function loop() {
@@ -2432,7 +2434,7 @@ function render(final) {
   const t = R.t.length ? R.t[R.t.length - 1] : 0;
   $('pbar').style.width = Math.min(100, 100 * t / STOP) + '%';
   if (running) $('state').textContent = t < T1 ? 'さわらずに待ってね…（①を見よう）' : `①の値が決まりました。あと ${Math.max(0, STOP - t).toFixed(0)} 秒、そのまま待ってね`;
-  else if (final && R.t.length) $('state').textContent = source === 'sample' ? 'サンプルデータを表示しています。' : `測定が終わりました（${R.t.length} 点）。②〜④を見てみよう。`;
+  else if (final && R.t.length) $('state').textContent = source === 'sample' ? 'サンプルデータを表示しています。' : `測定が終わりました（${R.t.length} 点）。②〜④を見てみよう。` + (prev ? '②で前の測定と重ねて比べられます。' : '「' + (measureNo + 1) + '回目を測る」で、今回の結果と比べられます。');
   // ①
   const one = value1();
   $('t1time').textContent = `経過時間 ${Math.min(t, T1).toFixed(1)} s ／ ${T1.toFixed(1)} s`;
@@ -2540,7 +2542,7 @@ $('bReset').onclick = () => {
   clearTimeout(resetArm); resetArm = 0; $('bReset').textContent = 'リセット';
   if (running) stop();
   clear(); prev = null; measureNo = 0; lockW = null; userW = false; source = '';
-  $('prevRow').hidden = true; $('showPrev').checked = false; $('showPrevFit').checked = false; $('bStart').textContent = '開始';
+  $('prevRow').hidden = true; $('prevHint').hidden = false; $('showPrev').checked = false; $('showPrevFit').checked = false; $('bStart').textContent = '開始';
   $('chk').innerHTML = '<tr><td colspan="2" class="mute">測定すると表示されます。</td></tr>';
   $('state').textContent = 'データを消しました。スマホを机に置いて「開始」を押してください。';
   render(true);
