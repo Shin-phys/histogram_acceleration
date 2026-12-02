@@ -319,7 +319,7 @@
       </graph>
       <value label="データ数 N" size="1.5" precision="0"><input>winN</input></value>
       <value label="平均" size="1.5" precision="4" unit="m/s²"><input>winMean</input></value>
-      <value label="標準偏差 σ（1回の値のばらつき）" size="1.5" precision="4" unit="m/s²"><input>winSd</input></value>
+      <value label="標準偏差 σ（1回の値のばらつき）" size="1.5" precision="5" unit="m/s²"><input>winSd</input></value>
       <value label="平均の不確かさ σ/√N" size="1.5" precision="5" unit="m/s²"><input>sem</input></value>
       <value label="±σ 内の割合（理論 68.3）" size="1.2" precision="1" unit="%"><input>p1</input></value>
       <value label="±2σ 内の割合（理論 95.4）" size="1.2" precision="1" unit="%"><input>p2</input></value>
@@ -352,12 +352,12 @@
       </graph>
       <value label="データ数 N" size="1.5" precision="0"><input>rN</input></value>
       <value label="|Δa| の平均" size="1.5" precision="4" unit="m/s²"><input>rMean</input></value>
-      <value label="|Δa|² の平均" size="1.5" precision="1" factor="1000000" unit="×10⁻⁶ (m/s²)²"><input>r2Mean</input></value>
-      <value label="σx²＋σy²＋σz²" size="1.5" precision="1" factor="1000000" unit="×10⁻⁶ (m/s²)²"><input>varSum</input></value>
+      <value label="|Δa|² の平均" size="1.5" precision="0" factor="1000000" unit="×10⁻⁶ (m/s²)²"><input>r2Mean</input></value>
+      <value label="σx²＋σy²＋σz²" size="1.5" precision="0" factor="1000000" unit="×10⁻⁶ (m/s²)²"><input>varSum</input></value>
       <info label="下の2つがほぼ等しくなる ＝ ⟨v²⟩＝⟨vx²⟩＋⟨vy²⟩＋⟨vz²⟩ と同じ関係です。"/>
-      <value label="σx" size="1" precision="4" unit="m/s²"><input>sx</input></value>
-      <value label="σy" size="1" precision="4" unit="m/s²"><input>sy</input></value>
-      <value label="σz" size="1" precision="4" unit="m/s²"><input>sz</input></value>
+      <value label="σx" size="1" precision="5" unit="m/s²"><input>sx</input></value>
+      <value label="σy" size="1" precision="5" unit="m/s²"><input>sy</input></value>
+      <value label="σz" size="1" precision="5" unit="m/s²"><input>sz</input></value>
     </view>
 
     <view label="⑤ 設定">

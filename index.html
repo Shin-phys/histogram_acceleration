@@ -54,6 +54,10 @@ td{padding:6px 4px;border-bottom:1px solid var(--line)}
 td:last-child{text-align:right}
 .empty{color:var(--mute);text-align:center;padding:30px 10px}
 .hide{position:absolute;width:0;height:0;overflow:hidden}
+.terms details{border-top:1px solid var(--line)}
+.terms details:first-of-type{margin-top:8px}
+.terms summary{cursor:pointer;padding:10px 2px;font-weight:600;min-height:44px;list-style-position:inside}
+.terms p{margin:0 0 12px;font-size:15px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -94,7 +98,7 @@ td:last-child{text-align:right}
       <button class="btn" type="button" id="bScott">おすすめの幅</button></div>
     <div class="stats" id="s2"></div>
   </div>
-  <div class="card mute" id="t2note">ヒストグラムには、設定した区間（初期値 1〜21秒）の値を使います。</div>
+  <div class="card terms"><b>用語の解説</b><span class="mute">（タップで開く）</span><details><summary>ヒストグラム</summary><p>測定値をいくつかの区間（階級）に分け、それぞれに入った個数を棒の高さで表したグラフ。値がどのあたりに集まり、どのくらい広がっているかが一目で分かる。</p></details><details><summary>階級の幅</summary><p>ヒストグラムの棒1本が受け持つ値の範囲。狭すぎると棒がでこぼこになり、広すぎると形がつぶれる。「おすすめの幅」は、データ数とばらつきから計算した目安（スコットの公式 3.49σ÷∛N）。</p></details><details><summary>度数</summary><p>その階級に入ったデータの個数。階級の幅を広げると、1本の棒に入る個数が増えて棒が高くなる。</p></details><details><summary>確率密度</summary><p>度数を「データ数×階級の幅」で割った値。棒の面積が「その範囲に入る割合」になり、棒の面積の合計は1になる。階級の幅を変えても高さがそろうので、ガウス曲線と比べやすい。</p></details><details><summary>ガウス曲線（オレンジの線）</summary><p>このデータと同じ平均・標準偏差をもつガウス分布（正規分布）の形。小さな偶然のずれがたくさん重なると、測定値はこの釣鐘型に分布する。</p></details><details><summary>データ数 N</summary><p>ヒストグラムに使った値の個数。⑤で設定した区間（初期値1〜21秒）の値だけを使っている。</p></details><details><summary>平均</summary><p>値の合計をデータ数で割ったもの。偶然のずれはプラスとマイナスで打ち消し合うので、平均は真の値のいちばんよい推定値になる。ただし、一方向にずれる系統誤差は打ち消されない。</p></details><details><summary>標準偏差 σ</summary><p>1回1回の測定値が、平均からどのくらいばらつくかの目安。各値と平均の差を2乗して平均し、平方根をとったもの。グラフの網掛けは平均±σの範囲。</p></details><details><summary>平均の不確かさ σ/√N</summary><p>平均値そのものがどのくらい確かかの目安。データを4倍にすると半分になる。測定の結果は「平均 ± σ/√N」の形で書く。</p></details><details><summary>±σ 内の割合</summary><p>平均±σの範囲に入ったデータの割合。ガウス分布なら約68.3%になる。</p></details><details><summary>±2σ 内の割合</summary><p>平均±2σの範囲に入ったデータの割合。ガウス分布なら約95.4%。外に出るのは約5%なので、平均から2σ以上ずれた値は「めずらしい」と考える目安になる。</p></details><details><summary>①の値は平均から ○σ</summary><p>①で止めた1回の値が、平均から標準偏差の何倍ずれていたか。±1σ以内ならよくあるずれ、±2σを超えるならめずらしいずれ。1回の値がずれていても、それだけで失敗とは言えない。</p></details></div>
 </section>
 
 <section id="t3" hidden>
@@ -2277,10 +2281,11 @@ const NAMES = ['x 成分', 'y 成分', 'z 成分', '加速度の大きさ |a|'];
 const IOS_SIGN = (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') ? -1 : 1;
 const R = { t: [], x: [], y: [], z: [], a: [] };
 let running = false, t0 = 0, handler = null, raf = 0, lastDraw = 0, source = '';
-let wpos = null, dens = false, tab = 't1';
+let wpos = null, userW = false, dens = false, tab = 't1';
 
 const col = () => { const g = k => getComputedStyle($(k)).color; return { ink: g('cInk'), mute: g('cMute'), line: g('cLine'), bar: g('cBar'), acc: g('cAcc'), accs: g('cAccs') }; };
 const f = (v, d) => (isFinite(v) ? v.toFixed(d) : '―');
+const g3 = (v, n = 3) => { if (!isFinite(v)) return '―'; if (v === 0) return '0'; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(v)))); return v.toFixed(Math.min(d, 8)); };
 const clear = () => { for (const k in R) R[k] = []; };
 const push = (t, x, y, z) => { R.t.push(t); R.x.push(x); R.y.push(y); R.z.push(z); R.a.push(Math.hypot(x, y, z)); };
 const series = i => [R.x, R.y, R.z, R.a][i];
@@ -2292,7 +2297,7 @@ async function start() {
     try { if (await DeviceMotionEvent.requestPermission() !== 'granted') { $('state').textContent = 'センサーの使用が許可されませんでした。'; return; } }
     catch (e) { $('state').textContent = '許可の取得に失敗しました（HTTPSで開いているか確認してください）。'; return; }
   }
-  clear(); source = 'live'; running = true; t0 = performance.now();
+  clear(); source = 'live'; running = true; t0 = performance.now(); wpos = null; userW = false;
   handler = e => {
     const g = e.accelerationIncludingGravity;
     if (!g || g.x === null) return;
@@ -2384,12 +2389,12 @@ function render(final) {
   if (tab === 't2' || final) {
     if (st) {
       const r = [st.sd / 20, st.sd * 3]; const scott = 3.49 * st.sd * Math.cbrt(1 / st.n);
-      if (wpos === null) wpos = Math.round(1000 * Math.log(scott / r[0]) / Math.log(r[1] / r[0]));
+      if (!userW || wpos === null) wpos = Math.max(0, Math.min(1000, Math.round(1000 * Math.log(scott / r[0]) / Math.log(r[1] / r[0]))));
       $('w2').value = wpos; const w = r[0] * (r[1] / r[0]) ** (wpos / 1000);
       const nb = hist($('c2'), v, { w, dens, curve: gauss(st.m, st.sd), peak: 1 / (st.sd * Math.sqrt(2 * Math.PI)), band: [st.m - st.sd, st.m + st.sd], lo: st.m - 4 * st.sd, hi: st.m + 4 * st.sd, xl: NAMES[ci] + '（' + unit + '）' });
       $('w2v').textContent = f(w, 4) + ' ' + unit + '（' + nb + ' 階級）';
       const zz = (one.v - st.m) / st.sd;
-      $('s2').innerHTML = statsHTML([['データ数 N', st.n], ['平均', f(st.m, 4)], ['標準偏差 σ（1回の値のばらつき）', f(st.sd, 4), '', true], ['平均の不確かさ σ/√N', f(st.sem, 5)], ['±σ 内の割合', f(st.p1, 1) + '%', '理論 68.3%'], ['±2σ 内の割合', f(st.p2, 1) + '%', '理論 95.4%'], ['①の値', f(one.v, 3)], ['①の値は平均から', (isFinite(zz) ? (zz >= 0 ? '+' : '') + zz.toFixed(2) : '―') + ' σ']]);
+      $('s2').innerHTML = statsHTML([['データ数 N', st.n], ['平均', f(st.m, 4)], ['標準偏差 σ（1回の値のばらつき）', g3(st.sd), '', true], ['平均の不確かさ σ/√N', g3(st.sem, 2)], ['±σ 内の割合', f(st.p1, 1) + '%', '理論 68.3%'], ['±2σ 内の割合', f(st.p2, 1) + '%', '理論 95.4%'], ['①の値', f(one.v, 3)], ['①の値は平均から', (isFinite(zz) ? (zz >= 0 ? '+' : '') + zz.toFixed(2) : '―') + ' σ']]);
     } else { hist($('c2'), [], {}); $('s2').innerHTML = ''; }
   }
   // ③
@@ -2416,7 +2421,7 @@ function render(final) {
       const sM = Math.sqrt(q / 3), sr = stats(rr);
       hist($('c4'), rr, { w: 3.49 * sr.sd * Math.cbrt(1 / sr.n), dens: false, curve: maxwell(sM), peak: maxwell(sM)(Math.SQRT2 * sM), lo: 0, hi: 5 * sM, xl: '|Δa|（' + unit + '）' });
       const vs = sx.sd ** 2 + sy.sd ** 2 + sz.sd ** 2;
-      $('s4').innerHTML = statsHTML([['データ数 N', rr.length], ['|Δa| の平均', f(m, 4)], ['⟨|Δa|²⟩', f(q * 1e6, 1), '×10⁻⁶ (m/s²)²', true], ['σx²＋σy²＋σz²', f(vs * 1e6, 1), '×10⁻⁶ (m/s²)²', true], ['σx', f(sx.sd, 4)], ['σy', f(sy.sd, 4)], ['σz', f(sz.sd, 4)], ['山の位置の予想 √2·s', f(Math.SQRT2 * sM, 4)]]);
+      $('s4').innerHTML = statsHTML([['データ数 N', rr.length], ['|Δa| の平均', g3(m)], ['⟨|Δa|²⟩', g3(q * 1e6), '×10⁻⁶ (m/s²)²', true], ['σx²＋σy²＋σz²', g3(vs * 1e6), '×10⁻⁶ (m/s²)²', true], ['σx', g3(sx.sd)], ['σy', g3(sy.sd)], ['σz', g3(sz.sd)], ['山の位置の予想 √2·s', g3(Math.SQRT2 * sM)]]);
     } else { hist($('c4'), [], {}); $('s4').innerHTML = ''; }
   }
   // ⑤ device check
@@ -2438,16 +2443,16 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('main section').forEach(s => (s.hidden = s.id !== tab));
   render(true);
 });
-$('w2').oninput = e => { wpos = +e.target.value; render(true); };
-$('bScott').onclick = () => { wpos = null; render(true); };
+$('w2').oninput = e => { wpos = +e.target.value; userW = true; render(true); };
+$('bScott').onclick = () => { userW = false; render(true); };
 const mode = d => { dens = d; $('mC').setAttribute('aria-pressed', !d); $('mD').setAttribute('aria-pressed', d); render(true); };
 $('mC').onclick = () => mode(false); $('mD').onclick = () => mode(true);
-['comp', 'ws', 'we'].forEach(id => $(id).onchange = () => { wpos = null; render(true); });
+['comp', 'ws', 'we'].forEach(id => $(id).onchange = () => { userW = false; render(true); });
 $('bSample').onclick = () => {
   if (running) stop();
   clear(); source = 'sample';
   $('sample').textContent.trim().split('\n').slice(1).forEach(l => { const p = l.split(',').map(Number); if (p[0] <= STOP) push(p[0], p[1], p[2], p[3]); });
-  wpos = null; render(true);
+  userW = false; render(true);
 };
 const ro = new ResizeObserver(() => render(true)); ro.observe(document.querySelector('main'));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render(true));
