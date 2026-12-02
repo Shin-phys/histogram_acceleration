@@ -123,6 +123,7 @@ input[type=number]{width:7em}
     <div class="row"><div class="seg"><button type="button" id="mC" aria-pressed="true">度数</button><button type="button" id="mD" aria-pressed="false">確率密度</button></div>
       <button class="btn" type="button" id="bScott">おすすめの幅</button></div>
     <div class="row"><label class="chk"><input type="checkbox" id="showFit" checked><span>ガウス曲線（オレンジ）を表示</span></label></div>
+    <div class="row"><span class="mute">グラフ上のエラーバー</span><div class="seg"><button type="button" id="ebN" aria-pressed="false">なし</button><button type="button" id="ebS" aria-pressed="true">±σ</button><button type="button" id="ebE" aria-pressed="false">±σ/√N</button></div></div>
     <div class="hint" id="prevHint"><b>比べてみよう</b>　測定が終わったあと上の「2回目を測る」を押すと、ここで<b>前の測定と重ねて</b>比べられます（例：上の「今回の条件」を、1回目は「机の上に置く」、2回目は「手で持つ」にする）。</div>
     <div id="cmpBox" hidden>
       <div class="row"><span class="mute">比べ方</span><div class="seg"><button type="button" id="cmH" aria-pressed="true">ヒストグラム</button><button type="button" id="cmC" aria-pressed="false">ガウス曲線だけ</button></div></div>
@@ -135,7 +136,7 @@ input[type=number]{width:7em}
     <div class="scroll"><table><thead><tr><td>重ねる</td><td>回</td><td>条件・置き方</td><td>平均</td><td>σ</td></tr></thead><tbody id="histBody"></tbody></table></div>
     <div class="warn" id="histMsg"></div>
     <p class="mute">置き方を変えて平均を比べてみよう。重力は同じなのに平均が変わるなら、それはセンサーの系統誤差です。</p></div>
-  <div class="card terms"><b>用語の解説</b><span class="mute">（タップで開く）</span><details><summary>ヒストグラム</summary><p>測定値をいくつかの区間（階級）に分け、それぞれに入った個数を棒の高さで表したグラフ。値がどのあたりに集まり、どのくらい広がっているかが一目で分かる。</p></details><details><summary>階級の幅</summary><p>ヒストグラムの棒1本が受け持つ値の範囲。狭すぎると棒がでこぼこになり、広すぎると形がつぶれる。「おすすめの幅」は、データ数とばらつきから計算した目安（スコットの公式 3.49σ÷∛N）。測定中は、最初の2秒分のデータから決めた幅のまま変わらないので、棒が伸びていく様子を見られる。</p></details><details><summary>度数</summary><p>その階級に入ったデータの個数。階級の幅を広げると、1本の棒に入る個数が増えて棒が高くなる。</p></details><details><summary>確率密度</summary><p>度数を「データ数×階級の幅」で割った値。棒の面積が「その範囲に入る割合」になり、棒の面積の合計は1になる。階級の幅を変えても高さがそろうので、ガウス曲線と比べやすい。</p></details><details><summary>ガウス曲線（オレンジの線）</summary><p>このデータと同じ平均・標準偏差をもつガウス分布（正規分布）の形。小さな偶然のずれがたくさん重なると、測定値はこの釣鐘型に分布する。</p></details><details><summary>データ数 N</summary><p>ヒストグラムに使った値の個数。⑤で設定した区間（初期値1〜21秒）の値だけを使っている。</p></details><details><summary>平均</summary><p>値の合計をデータ数で割ったもの。偶然のずれはプラスとマイナスで打ち消し合うので、平均は真の値のいちばんよい推定値になる。ただし、一方向にずれる系統誤差は打ち消されない。</p></details><details><summary>標準偏差 σ</summary><p>1回1回の測定値が、平均からどのくらいばらつくかの目安。各値と平均の差を2乗して平均し、平方根をとったもの。グラフの網掛けは平均±σの範囲。</p></details><details><summary>平均の不確かさ σ/√N</summary><p>平均値そのものがどのくらい確かかの目安。データを4倍にすると半分になる。測定の結果は「平均 ± σ/√N」の形で書く。</p></details><details><summary>±σ 内の割合</summary><p>平均±σの範囲に入ったデータの割合。ガウス分布なら約68.3%になる。</p></details><details><summary>±2σ 内の割合</summary><p>平均±2σの範囲に入ったデータの割合。ガウス分布なら約95.4%。外に出るのは約5%なので、平均から2σ以上ずれた値は「めずらしい」と考える目安になる。</p></details><details><summary>①の値は平均から ○σ</summary><p>①で止めた1回の値が、平均から標準偏差の何倍ずれていたか。±1σ以内ならよくあるずれ、±2σを超えるならめずらしいずれ。1回の値がずれていても、それだけで失敗とは言えない。</p></details></div>
+  <div class="card terms"><b>用語の解説</b><span class="mute">（タップで開く）</span><details><summary>ヒストグラム</summary><p>測定値をいくつかの区間（階級）に分け、それぞれに入った個数を棒の高さで表したグラフ。値がどのあたりに集まり、どのくらい広がっているかが一目で分かる。</p></details><details><summary>階級の幅</summary><p>ヒストグラムの棒1本が受け持つ値の範囲。狭すぎると棒がでこぼこになり、広すぎると形がつぶれる。「おすすめの幅」は、データ数とばらつきから計算した目安（スコットの公式 3.49σ÷∛N）。測定中は、最初の2秒分のデータから決めた幅のまま変わらないので、棒が伸びていく様子を見られる。</p></details><details><summary>度数</summary><p>その階級に入ったデータの個数。階級の幅を広げると、1本の棒に入る個数が増えて棒が高くなる。</p></details><details><summary>確率密度</summary><p>度数を「データ数×階級の幅」で割った値。棒の面積が「その範囲に入る割合」になり、棒の面積の合計は1になる。階級の幅を変えても高さがそろうので、ガウス曲線と比べやすい。</p></details><details><summary>ガウス曲線（オレンジの線）</summary><p>このデータと同じ平均・標準偏差をもつガウス分布（正規分布）の形。小さな偶然のずれがたくさん重なると、測定値はこの釣鐘型に分布する。</p></details><details><summary>データ数 N</summary><p>ヒストグラムに使った値の個数。⑤で設定した区間（初期値1〜21秒）の値だけを使っている。</p></details><details><summary>平均</summary><p>値の合計をデータ数で割ったもの。偶然のずれはプラスとマイナスで打ち消し合うので、平均は真の値のいちばんよい推定値になる。ただし、一方向にずれる系統誤差は打ち消されない。</p></details><details><summary>標準偏差 σ</summary><p>1回1回の測定値が、平均からどのくらいばらつくかの目安。各値と平均の差を2乗して平均し、平方根をとったもの。グラフの網掛けは平均±σの範囲。</p></details><details><summary>平均の不確かさ σ/√N</summary><p>平均値そのものがどのくらい確かかの目安。データを4倍にすると半分になる。測定の結果は「平均 ± σ/√N」の形で書く。</p></details><details><summary>±σ 内の割合</summary><p>平均±σの範囲に入ったデータの割合。ガウス分布なら約68.3%になる。</p></details><details><summary>±2σ 内の割合</summary><p>平均±2σの範囲に入ったデータの割合。ガウス分布なら約95.4%。外に出るのは約5%なので、平均から2σ以上ずれた値は「めずらしい」と考える目安になる。</p></details><details><summary>エラーバー（グラフ上部の横棒）</summary><p>ヒストグラムを「中心の点（平均）」と「横棒（ばらつきの幅）」に縮めて描いたもの。±σにすると1回1回の値のばらつきを、±σ/√Nにすると平均値そのものの確かさを表す。データが多いと±σ/√Nはとても短くなる。グラフにエラーバーを描くときは、どちらの意味かを必ず書く。</p></details><details><summary>①の値は平均から ○σ</summary><p>①で止めた1回の値が、平均から標準偏差の何倍ずれていたか。±1σ以内ならよくあるずれ、±2σを超えるならめずらしいずれ。1回の値がずれていても、それだけで失敗とは言えない。</p></details></div>
 </section>
 
 <section id="t3" hidden>
@@ -2328,6 +2329,7 @@ const R = { t: [], x: [], y: [], z: [], a: [] };
 let running = false, t0 = 0, handler = null, raf = 0, lastDraw = 0, source = '';
 let measCond = '', curCond = '';
 const condNow = () => $('cond').value === 'その他' ? ($('condTxt').value.trim() || 'その他') : $('cond').value;
+let ebMode = 's';
 let userW = false, wUser = 0, lockW = null, dens = false, tab = 't1', measureNo = 0, curId = 0, idSeq = 0, selManual = false, cmpMode = 'h';
 const sel = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2423,16 +2425,16 @@ function value1() { let v = NaN, t = 0; const s = series(+$('comp').value); for 
 function canv(c) { const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.max(1, r.width * d); c.height = Math.max(1, r.height * d); const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { x, W: r.width, H: r.height }; }
 function ticks(a, b, n) { const s = (b - a) / n, p = 10 ** Math.floor(Math.log10(s)), r = s / p, st = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * p, out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toPrecision(12)); return { out, st }; }
 const dec = st => Math.max(0, Math.min(6, Math.ceil(-Math.log10(st))));
-function axes(x, W, H, L, B, lo, hi, ymax, C, xl, yl, yfmt) {
-  const pw = W - L - 10, ph = H - 12 - B, X = v => L + (v - lo) / (hi - lo) * pw, Y = y => 12 + ph - y / ymax * ph;
+function axes(x, W, H, L, B, lo, hi, ymax, C, xl, yl, yfmt, top = 12) {
+  const pw = W - L - 10, ph = H - top - B, X = v => L + (v - lo) / (hi - lo) * pw, Y = y => top + ph - y / ymax * ph;
   x.font = '12px system-ui,sans-serif'; x.strokeStyle = C.line; x.fillStyle = C.mute; x.lineWidth = 1;
   const yt = ticks(0, ymax, 4); x.textAlign = 'right'; x.textBaseline = 'middle';
   yt.out.forEach(y => { x.beginPath(); x.moveTo(L, Y(y) + .5); x.lineTo(L + pw, Y(y) + .5); x.stroke(); x.fillText(yfmt(y), L - 4, Y(y)); });
   const xt = ticks(lo, hi, W < 420 ? 4 : 6); x.textAlign = 'center'; x.textBaseline = 'top';
-  xt.out.forEach(v => { if (v >= lo && v <= hi) x.fillText(v.toFixed(dec(xt.st)), X(v), 12 + ph + 4); });
-  x.fillStyle = C.ink; x.textAlign = 'right'; x.fillText(xl, L + pw, 12 + ph + 20);
-  x.save(); x.translate(11, 12 + ph / 2); x.rotate(-Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(yl, 0, 0); x.restore();
-  return { X, Y, pw, ph };
+  xt.out.forEach(v => { if (v >= lo && v <= hi) x.fillText(v.toFixed(dec(xt.st)), X(v), top + ph + 4); });
+  x.fillStyle = C.ink; x.textAlign = 'right'; x.fillText(xl, L + pw, top + ph + 20);
+  x.save(); x.translate(11, top + ph / 2); x.rotate(-Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(yl, 0, 0); x.restore();
+  return { X, Y, pw, ph, top };
 }
 function hist(c, v, o) {
   const { x, W, H } = canv(c), C = col(); x.clearRect(0, 0, W, H);
@@ -2454,17 +2456,19 @@ function hist(c, v, o) {
   if (o.curve) ymax = Math.max(ymax, o.dens ? o.peak : o.peak * n * w);
   if (o.curve2) ymax = Math.max(ymax, o.dens ? o.peak2 : o.peak2 * (o.n2 ?? n) * w); ymax = (ymax || 1) * 1.1;
   const L = W < 420 ? 44 : 54;
-  const A = axes(x, W, H, L, 38, lo, hi, ymax, C, o.xl, o.dens ? '確率密度' : '度数', y => (o.dens ? +y.toPrecision(2) + '' : Math.round(y) + ''));
-  x.save(); x.beginPath(); x.rect(L, 0, A.pw, 12 + A.ph); x.clip();
-  if (o.band && !o.curvesOnly) { x.fillStyle = C.accs; x.fillRect(A.X(o.band[0]), 12, A.X(o.band[1]) - A.X(o.band[0]), A.ph); }
-  if (!o.curvesOnly) { x.fillStyle = C.bar; cnt.forEach((k, i) => { if (!k) return; const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w), g = b - a > 4 ? 1 : 0; x.fillRect(a + g / 2, A.Y(yv(k)), Math.max(.8, b - a - g), 12 + A.ph - A.Y(yv(k))); }); }
-  if (!o.curvesOnly) pcs.forEach(q => { x.strokeStyle = q.color; x.lineWidth = 2; x.beginPath(); q.k.forEach((k, i) => { const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w), y = A.Y(yv(k, q.n)); if (i === 0) x.moveTo(a, 12 + A.ph); x.lineTo(a, y); x.lineTo(b, y); }); x.lineTo(A.X(st0 + nb * w), 12 + A.ph); x.stroke(); });
+  const EB = (o.ebars || []).filter(q => isFinite(q.m) && isFinite(q.e)), TOP = EB.length ? 14 + EB.length * 14 : 12;
+  const A = axes(x, W, H, L, 38, lo, hi, ymax, C, o.xl, o.dens ? '確率密度' : '度数', y => (o.dens ? +y.toPrecision(2) + '' : Math.round(y) + ''), TOP);
+  EB.forEach((q, k) => { const y = 9 + k * 14, a = A.X(q.m - q.e), b = A.X(q.m + q.e), c0 = A.X(q.m); x.strokeStyle = q.color; x.fillStyle = q.color; x.lineWidth = 2; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.moveTo(a, y - 4); x.lineTo(a, y + 4); x.moveTo(b, y - 4); x.lineTo(b, y + 4); x.stroke(); x.beginPath(); x.arc(c0, y, 3.5, 0, 7); x.fill(); });
+  x.save(); x.beginPath(); x.rect(L, A.top - 4, A.pw, A.ph + 4); x.clip();
+  if (o.band && !o.curvesOnly) { x.fillStyle = C.accs; x.fillRect(A.X(o.band[0]), A.top, A.X(o.band[1]) - A.X(o.band[0]), A.ph); }
+  if (!o.curvesOnly) { x.fillStyle = C.bar; cnt.forEach((k, i) => { if (!k) return; const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w), g = b - a > 4 ? 1 : 0; x.fillRect(a + g / 2, A.Y(yv(k)), Math.max(.8, b - a - g), A.top + A.ph - A.Y(yv(k))); }); }
+  if (!o.curvesOnly) pcs.forEach(q => { x.strokeStyle = q.color; x.lineWidth = 2; x.beginPath(); q.k.forEach((k, i) => { const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w), y = A.Y(yv(k, q.n)); if (i === 0) x.moveTo(a, A.top + A.ph); x.lineTo(a, y); x.lineTo(b, y); }); x.lineTo(A.X(st0 + nb * w), A.top + A.ph); x.stroke(); });
   (o.curveList || []).forEach(q => { x.strokeStyle = q.color; x.lineWidth = q.lw || 2.5; x.setLineDash(q.dash || []); x.beginPath(); for (let i = 0; i <= 240; i++) { const z = lo + (hi - lo) * i / 240, y = q.fn(z) * (o.dens ? 1 : q.n * w); i ? x.lineTo(A.X(z), A.Y(y)) : x.moveTo(A.X(z), A.Y(y)); } x.stroke(); x.setLineDash([]); });
   if (o.mark != null && isFinite(o.mark)) {
     const i = Math.floor((o.mark - st0) / w);
-    if (o.markIn && !o.curvesOnly && i >= 0 && i < nb && cnt[i]) { const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w); x.fillStyle = C.acc; x.fillRect(a, A.Y(yv(cnt[i])), Math.max(2, b - a), 12 + A.ph - A.Y(yv(cnt[i]))); }
-    const mx0 = A.X(o.mark); x.strokeStyle = C.acc; x.lineWidth = 1.5; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(mx0, 12); x.lineTo(mx0, 12 + A.ph); x.stroke(); x.setLineDash([]);
-    x.fillStyle = C.acc; x.beginPath(); x.moveTo(mx0 - 7, 12); x.lineTo(mx0 + 7, 12); x.lineTo(mx0, 24); x.closePath(); x.fill();
+    if (o.markIn && !o.curvesOnly && i >= 0 && i < nb && cnt[i]) { const a = A.X(st0 + i * w), b = A.X(st0 + (i + 1) * w); x.fillStyle = C.acc; x.fillRect(a, A.Y(yv(cnt[i])), Math.max(2, b - a), A.top + A.ph - A.Y(yv(cnt[i]))); }
+    const mx0 = A.X(o.mark); x.strokeStyle = C.acc; x.lineWidth = 1.5; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(mx0, A.top); x.lineTo(mx0, A.top + A.ph); x.stroke(); x.setLineDash([]);
+    x.fillStyle = C.acc; x.beginPath(); x.moveTo(mx0 - 7, A.top); x.lineTo(mx0 + 7, A.top); x.lineTo(mx0, A.top + 12); x.closePath(); x.fill();
   }
   if (o.curve) { x.strokeStyle = C.acc; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 240; i++) { const z = lo + (hi - lo) * i / 240, y = o.curve(z) * (o.dens ? 1 : n * w); i ? x.lineTo(A.X(z), A.Y(y)) : x.moveTo(A.X(z), A.Y(y)); } x.stroke(); }
   if (o.curve2) { x.strokeStyle = C.prev; x.lineWidth = 2.5; x.setLineDash([7, 5]); x.beginPath(); for (let i = 0; i <= 240; i++) { const z = lo + (hi - lo) * i / 240, y = o.curve2(z) * (o.dens ? 1 : (o.n2 ?? n) * w); i ? x.lineTo(A.X(z), A.Y(y)) : x.moveTo(A.X(z), A.Y(y)); } x.stroke(); x.setLineDash([]); }
@@ -2534,7 +2538,9 @@ function render(final) {
       if ($('fixR').checked) { const a = +$('fixRlo').value, b = +$('fixRhi').value; if (isFinite(a) && isFinite(b) && b > a) { lo = a; hi = b; } }
       const gp = s => 1 / (s.sd * Math.sqrt(2 * Math.PI));
       const curveList = curvesOnly ? ov.map(q => ({ fn: gauss(q.st.m, q.st.sd), peak: gp(q.st), n: q.st.n, color: q.color })) : [];
-      const nb = hist($('c2'), v, { w, dens: dens || curvesOnly, msg, curvesOnly, ovs: curvesOnly ? [] : ov.map(q => ({ v: q.v, color: q.color })), curveList, mark: cur, markIn: curIn, curve: ($('showFit').checked || curvesOnly) ? gauss(st.m, st.sd) : null, peak: 1 / (st.sd * Math.sqrt(2 * Math.PI)), band: [st.m - st.sd, st.m + st.sd], lo, hi, xl: NAMES[ci] + '（' + unit + '）' });
+      const ebOf = s => (ebMode === 's' ? s.sd : s.sem);
+      const ebars = ebMode === 'n' || msg ? [] : [{ m: st.m, e: ebOf(st), color: curvesOnly || $('showFit').checked ? C2.acc : C2.bar }].concat(ov.map(q => ({ m: q.st.m, e: ebOf(q.st), color: q.color })));
+      const nb = hist($('c2'), v, { w, dens: dens || curvesOnly, msg, curvesOnly, ebars, ovs: curvesOnly ? [] : ov.map(q => ({ v: q.v, color: q.color })), curveList, mark: cur, markIn: curIn, curve: ($('showFit').checked || curvesOnly) ? gauss(st.m, st.sd) : null, peak: 1 / (st.sd * Math.sqrt(2 * Math.PI)), band: [st.m - st.sd, st.m + st.sd], lo, hi, xl: NAMES[ci] + '（' + unit + '）' });
       $('w2v').textContent = msg ? '決定中…' : g3(w, 2) + ' ' + unit + '（表示 ' + nb + ' 階級）' + ($('fixW').checked ? '・固定' : running && !userW ? '・測定中は固定' : '');
       const zz = (one.v - st.m) / st.sd;
       $('s2').innerHTML = statsHTML([['データ数 N', st.n], ['平均', f(st.m, 4)], ['標準偏差 σ（1回の値のばらつき）', g3(st.sd), '', true], ['平均の不確かさ σ/√N', g3(st.sem, 2)], ['±σ 内の割合', f(st.p1, 1) + '%', '理論 68.3%'], ['±2σ 内の割合', f(st.p2, 1) + '%', '理論 95.4%'], ['①の値', f(one.v, 3)], ['①の値は平均から', (isFinite(zz) ? (zz >= 0 ? '+' : '') + zz.toFixed(2) : '―') + ' σ']]);
@@ -2602,6 +2608,8 @@ $('fixW').onchange = () => { if ($('fixW').checked && !$('fixWv').value) $('fixW
 $('fixR').onchange = () => { if ($('fixR').checked && !$('fixRlo').value) { const ci = +$('comp').value, v = win().map(i => series(ci)[i]), s = stats(v); if (s) { $('fixRlo').value = g3(s.m - 4 * s.sd, 5); $('fixRhi').value = g3(s.m + 4 * s.sd, 5); } } render(true); };
 ['fixWv', 'fixRlo', 'fixRhi', 'showFit', 'showAn'].forEach(id => $(id).onchange = () => render(true));
 $('cond').onchange = () => { $('condTxt').hidden = $('cond').value !== 'その他'; };
+const ebm = m => { ebMode = m; [['n', 'ebN'], ['s', 'ebS'], ['e', 'ebE']].forEach(([k, id]) => $(id).setAttribute('aria-pressed', k === m)); render(true); };
+$('ebN').onclick = () => ebm('n'); $('ebS').onclick = () => ebm('s'); $('ebE').onclick = () => ebm('e');
 const cmp = m => { cmpMode = m; $('cmH').setAttribute('aria-pressed', m === 'h'); $('cmC').setAttribute('aria-pressed', m === 'c'); render(true); };
 $('cmH').onclick = () => cmp('h'); $('cmC').onclick = () => cmp('c');
 $('histBody').addEventListener('change', e => {
