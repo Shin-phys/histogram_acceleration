@@ -61,6 +61,11 @@ td:last-child{text-align:right}
 .empty{color:var(--mute);text-align:center;padding:30px 10px}
 .hide{position:absolute;width:0;height:0;overflow:hidden}
 .terms details{border-top:1px solid var(--line)}
+@media(max-width:430px){h1{font-size:16px}.top .btn{padding:8px 10px;font-size:15px}}
+.cond{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:14px;color:var(--mute)}
+.cond select{min-height:36px;font-size:15px}
+.cond input{font:inherit;font-size:16px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 8px;flex:1 1 9em}
+.cur{color:var(--ink);font-weight:700}
 .hint{margin-top:10px;padding:10px 12px;border:1.5px dashed var(--prev);border-radius:10px;font-size:14px;line-height:1.6}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);min-height:40px}
 .chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
@@ -78,6 +83,9 @@ input[type=number]{width:7em}
     <button class="btn pri" id="bStart" type="button">開始</button>
     <button class="btn" id="bStop" type="button" disabled>停止</button>
   </div>
+  <div class="cond"><label for="cond">今回の条件</label>
+    <select id="cond"><option>机の上に置く</option><option>手で持つ</option><option>その他</option></select>
+    <input type="text" id="condTxt" placeholder="例：机をトントンたたく" maxlength="20" hidden></div>
   <div class="prog"><i id="pbar"></i></div>
   <div class="srow"><div class="state" id="state">スマホを机に置いて「開始」を押し、22秒間さわらずに待ちます。</div><button class="btn sm" id="bReset" type="button">リセット</button></div>
   <div class="live" id="live" hidden><span class="mute">いまの値</span> <b class="num" id="liveV">―</b> <span class="mute" id="liveN"></span></div>
@@ -109,7 +117,7 @@ input[type=number]{width:7em}
     <div class="row"><div class="seg"><button type="button" id="mC" aria-pressed="true">度数</button><button type="button" id="mD" aria-pressed="false">確率密度</button></div>
       <button class="btn" type="button" id="bScott">おすすめの幅</button></div>
     <div class="row"><label class="chk"><input type="checkbox" id="showFit" checked><span>ガウス曲線（オレンジ）を表示</span></label></div>
-    <div class="hint" id="prevHint"><b>比べてみよう</b>　測定が終わったあと上の「2回目を測る」を押すと、ここで<b>前の測定と重ねて</b>比べられます（例：1回目は机の上、2回目は手で持って）。</div>
+    <div class="hint" id="prevHint"><b>比べてみよう</b>　測定が終わったあと上の「2回目を測る」を押すと、ここで<b>前の測定と重ねて</b>比べられます（例：上の「今回の条件」を、1回目は「机の上に置く」、2回目は「手で持つ」にする）。</div>
     <div id="prevRow" hidden><div class="row"><label class="chk"><input type="checkbox" id="showPrev"><span>前の測定（<span id="prevName"></span>）のヒストグラムを青い線で重ねる</span></label></div>
     <div class="row"><label class="chk"><input type="checkbox" id="showPrevFit"><span>前の測定のガウス曲線（青い点線）を重ねる</span></label></div></div>
     <div class="mute" id="prevStat"></div>
@@ -2306,6 +2314,8 @@ const NAMES = ['x 成分', 'y 成分', 'z 成分', '加速度の大きさ |a|'];
 const IOS_SIGN = (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') ? -1 : 1;
 const R = { t: [], x: [], y: [], z: [], a: [] };
 let running = false, t0 = 0, handler = null, raf = 0, lastDraw = 0, source = '';
+let measCond = '', curCond = '';
+const condNow = () => $('cond').value === 'その他' ? ($('condTxt').value.trim() || 'その他') : $('cond').value;
 let userW = false, wUser = 0, lockW = null, dens = false, tab = 't1', prev = null, measureNo = 0;
 const WMIN = 0.0002, WMAX = 0.5;
 const w2pos = w => Math.round(1000 * Math.log(w / WMIN) / Math.log(WMAX / WMIN));
@@ -2315,7 +2325,7 @@ const col = () => { const g = k => getComputedStyle($(k)).color; return { ink: g
 const f = (v, d) => (isFinite(v) ? v.toFixed(d) : '―');
 const g3 = (v, n = 3) => { if (!isFinite(v)) return '―'; if (v === 0) return '0'; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(v)))); return v.toFixed(Math.min(d, 8)); };
 const clear = () => { for (const k in R) R[k] = []; };
-function snapshot() { if (R.t.length > 50) { const d = new Date(); prev = { t: R.t.slice(), x: R.x.slice(), y: R.y.slice(), z: R.z.slice(), a: R.a.slice(), label: source === 'sample' ? 'サンプル' : (measureNo + '回目（' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '）') }; $('prevRow').hidden = false; $('prevHint').hidden = true; $('prevName').textContent = prev.label; } }
+function snapshot() { if (R.t.length > 50) { const d = new Date(); prev = { t: R.t.slice(), x: R.x.slice(), y: R.y.slice(), z: R.z.slice(), a: R.a.slice(), label: source === 'sample' ? 'サンプル' : (curCond + '・' + measureNo + '回目') }; $('prevRow').hidden = false; $('prevHint').hidden = true; $('prevName').textContent = prev.label; } }
 const push = (t, x, y, z) => { R.t.push(t); R.x.push(x); R.y.push(y); R.z.push(z); R.a.push(Math.hypot(x, y, z)); };
 const series = i => [R.x, R.y, R.z, R.a][i];
 
@@ -2326,7 +2336,7 @@ async function start() {
     try { if (await DeviceMotionEvent.requestPermission() !== 'granted') { $('state').textContent = 'センサーの使用が許可されませんでした。'; return; } }
     catch (e) { $('state').textContent = '許可の取得に失敗しました（HTTPSで開いているか確認してください）。'; return; }
   }
-  snapshot(); clear(); source = 'live'; measureNo++; running = true; t0 = performance.now(); lockW = null; userW = false;
+  snapshot(); clear(); source = 'live'; measureNo++; curCond = condNow(); running = true; t0 = performance.now(); lockW = null; userW = false;
   handler = e => {
     const g = e.accelerationIncludingGravity;
     if (!g || g.x === null) return;
@@ -2335,14 +2345,14 @@ async function start() {
     push(t, g.x * IOS_SIGN, g.y * IOS_SIGN, g.z * IOS_SIGN);
   };
   window.addEventListener('devicemotion', handler);
-  $('bStart').disabled = true; $('bStop').disabled = false;
+  $('bStart').disabled = true; $('bStop').disabled = false; $('cond').disabled = $('condTxt').disabled = true;
   setTimeout(() => { if (running && R.t.length === 0) $('state').textContent = 'センサーの値が届いていません。HTTPSで開いているか、センサーが使える端末か確認してください。'; }, 1500);
   loop();
 }
 function stop() {
   if (!running) return;
   running = false; window.removeEventListener('devicemotion', handler); handler = null;
-  $('bStart').disabled = false; $('bStop').disabled = true; $('bStart').textContent = (measureNo + 1) + '回目を測る';
+  $('bStart').disabled = false; $('bStop').disabled = true; $('cond').disabled = $('condTxt').disabled = false; $('bStart').textContent = (measureNo + 1) + '回目を測る';
   cancelAnimationFrame(raf); $('live').hidden = true; render(true);
 }
 function loop() {
@@ -2433,7 +2443,7 @@ const statsHTML = items => items.map(([k, v, note, hi]) => `<div class="${hi ? '
 function render(final) {
   const t = R.t.length ? R.t[R.t.length - 1] : 0;
   $('pbar').style.width = Math.min(100, 100 * t / STOP) + '%';
-  if (running) $('state').textContent = t < T1 ? 'さわらずに待ってね…（①を見よう）' : `①の値が決まりました。あと ${Math.max(0, STOP - t).toFixed(0)} 秒、そのまま待ってね`;
+  if (running) $('state').textContent = '【' + curCond + '】' + (t < T1 ? 'さわらずに待ってね…（①を見よう）' : `①の値が決まりました。あと ${Math.max(0, STOP - t).toFixed(0)} 秒、そのまま待ってね`);
   else if (final && R.t.length) $('state').textContent = source === 'sample' ? 'サンプルデータを表示しています。' : `測定が終わりました（${R.t.length} 点）。②〜④を見てみよう。` + (prev ? '②で前の測定と重ねて比べられます。' : '「' + (measureNo + 1) + '回目を測る」で、今回の結果と比べられます。');
   // ①
   const one = value1();
@@ -2473,7 +2483,8 @@ function render(final) {
       $('w2v').textContent = msg ? '決定中…' : g3(w, 2) + ' ' + unit + '（表示 ' + nb + ' 階級）' + ($('fixW').checked ? '・固定' : running && !userW ? '・測定中は固定' : '');
       const zz = (one.v - st.m) / st.sd;
       $('s2').innerHTML = statsHTML([['データ数 N', st.n], ['平均', f(st.m, 4)], ['標準偏差 σ（1回の値のばらつき）', g3(st.sd), '', true], ['平均の不確かさ σ/√N', g3(st.sem, 2)], ['±σ 内の割合', f(st.p1, 1) + '%', '理論 68.3%'], ['±2σ 内の割合', f(st.p2, 1) + '%', '理論 95.4%'], ['①の値', f(one.v, 3)], ['①の値は平均から', (isFinite(zz) ? (zz >= 0 ? '+' : '') + zz.toFixed(2) : '―') + ' σ']]);
-      $('prevStat').innerHTML = pst ? `<span class="pv">━</span> ${prev.label}：平均 ${f(pst.m, 4)}、σ ${g3(pst.sd)}（N＝${pst.n}）` : '';
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      $('prevStat').innerHTML = pst ? `<div><span class="cur">■ 今回：${esc(curCond || '―')}</span>　平均 ${f(st.m, 4)}、σ ${g3(st.sd)}（N＝${st.n}）</div><div><span class="pv">━ 前回：${esc(prev.label)}</span>　平均 ${f(pst.m, 4)}、σ ${g3(pst.sd)}（N＝${pst.n}）</div>` : '';
     } else { hist($('c2'), [], {}); $('s2').innerHTML = ''; $('prevStat').textContent = ''; }
   }
   // ③
@@ -2536,6 +2547,7 @@ $('mC').onclick = () => mode(false); $('mD').onclick = () => mode(true);
 $('fixW').onchange = () => { if ($('fixW').checked && !$('fixWv').value) $('fixWv').value = g3(pos2w(+$('w2').value), 2); render(true); };
 $('fixR').onchange = () => { if ($('fixR').checked && !$('fixRlo').value) { const ci = +$('comp').value, v = win().map(i => series(ci)[i]), s = stats(v); if (s) { $('fixRlo').value = g3(s.m - 4 * s.sd, 5); $('fixRhi').value = g3(s.m + 4 * s.sd, 5); } } render(true); };
 ['fixWv', 'fixRlo', 'fixRhi', 'showPrev', 'showPrevFit', 'showFit', 'showAn'].forEach(id => $(id).onchange = () => render(true));
+$('cond').onchange = () => { $('condTxt').hidden = $('cond').value !== 'その他'; };
 let resetArm = 0;
 $('bReset').onclick = () => {
   if (!resetArm) { resetArm = setTimeout(() => { resetArm = 0; $('bReset').textContent = 'リセット'; }, 3000); $('bReset').textContent = 'もう一度押すと消去'; return; }
@@ -2549,7 +2561,7 @@ $('bReset').onclick = () => {
 };
 $('bSample').onclick = () => {
   if (running) stop();
-  snapshot(); clear(); source = 'sample';
+  snapshot(); clear(); source = 'sample'; curCond = 'サンプル';
   $('sample').textContent.trim().split('\n').slice(1).forEach(l => { const p = l.split(',').map(Number); if (p[0] <= STOP) push(p[0], p[1], p[2], p[3]); });
   userW = false; lockW = null; render(true);
 };
