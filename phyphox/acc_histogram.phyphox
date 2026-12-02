@@ -1,0 +1,403 @@
+<phyphox version="1.20" locale="ja">
+  <title>加速度ノイズのヒストグラム</title>
+  <category>統計</category>
+  <description>スマホを机に静置して加速度を測り、測定値のばらつきを調べます。開始後は触らずに待つと、22秒で自動停止します。
+① 1回の測定：最初の5秒間の値をリアルタイム表示し、5秒で固定（班で比べる）
+② 分布を見る：1〜21秒の約2000点のヒストグラム、ガウス曲線、平均・σ・平均の不確かさ
+③ 全データ：時間グラフと全データのヒストグラム（外れ値の原因を探す）
+④ ずれの大きさ：3成分のずれのベクトルの大きさとマクスウェル分布型の曲線
+⑤ 設定：成分（初期値は大きさ |a|）、区間、階級の幅</description>
+
+  <data-containers>
+    <container size="0">accX</container>
+    <container size="0">accY</container>
+    <container size="0">accZ</container>
+    <container size="0">acc</container>
+    <container size="0">acc_time</container>
+
+    <container size="1" init="3">comp</container>
+    <container size="1" init="1">tStart</container>
+    <container size="1" init="21">tEnd</container>
+    <container size="1" init="0.002">dx</container>
+
+    <container size="0">aSel</container>
+
+    <container size="1">fullMean</container>
+    <container size="1">fullLo</container>
+    <container size="1">fullHi</container>
+    <container size="0">aFull</container>
+    <container size="1">fullMin</container>
+    <container size="1">fullX0</container>
+    <container size="0">fullStarts</container>
+    <container size="0">fullCounts</container>
+    <container size="0">fullCenters</container>
+
+    <container size="0">tWin</container>
+    <container size="0">aWin</container>
+    <container size="1">winMean</container>
+    <container size="1">winSd</container>
+    <container size="1">winN</container>
+    <container size="1">winMin</container>
+    <container size="1">winX0</container>
+    <container size="0">winStarts</container>
+    <container size="0">winCounts</container>
+    <container size="0">winCenters</container>
+
+    <container size="1">lo1</container>
+    <container size="1">hi1</container>
+    <container size="1">lo2</container>
+    <container size="1">hi2</container>
+    <container size="0">in1</container>
+    <container size="0">in2</container>
+    <container size="1">n1</container>
+    <container size="1">n2</container>
+    <container size="1">p1</container>
+    <container size="1">p2</container>
+
+    <container size="1">gLo</container>
+    <container size="1">gHi</container>
+    <container size="0">gX</container>
+    <container size="0">gY</container>
+    <container size="1" init="0.001">dxR</container>
+    <container size="0">tWin3</container>
+    <container size="0">wx</container>
+    <container size="0">wy</container>
+    <container size="0">wz</container>
+    <container size="1">mx</container>
+    <container size="1">my</container>
+    <container size="1">mz</container>
+    <container size="1">sx</container>
+    <container size="1">sy</container>
+    <container size="1">sz</container>
+    <container size="0">rDev</container>
+    <container size="0">r2Dev</container>
+    <container size="1">rMean</container>
+    <container size="1">r2Mean</container>
+    <container size="1">varSum</container>
+    <container size="1">sM</container>
+    <container size="1">rN</container>
+    <container size="0">rStarts</container>
+    <container size="0">rCounts</container>
+    <container size="0">rCenters</container>
+    <container size="1">mHi</container>
+    <container size="0">mX</container>
+    <container size="0">mY</container>
+    <container size="1" init="0">t5a</container>
+    <container size="1" init="5">t5b</container>
+    <container size="0">t5t</container>
+    <container size="0">t5v</container>
+    <container size="0">z5</container>
+    <container size="1">sem</container>
+  </data-containers>
+
+  <input>
+    <sensor type="accelerometer" rate="100">
+      <output component="x">accX</output>
+      <output component="y">accY</output>
+      <output component="z">accZ</output>
+      <output component="t">acc_time</output>
+      <output component="abs">acc</output>
+    </sensor>
+  </input>
+
+  <analysis sleep="0.2" timedRun="true" timedRunStartDelay="0" timedRunStopDelay="22">
+    <!-- 成分の選択（0:x 1:y 2:z 3:|a|） -->
+    <formula formula="[1_]*max(0,1-abs([5]))+[2_]*max(0,1-abs([5]-1))+[3_]*max(0,1-abs([5]-2))+[4_]*max(0,1-abs([5]-3))">
+      <input keep="true">accX</input>
+      <input keep="true">accY</input>
+      <input keep="true">accZ</input>
+      <input keep="true">acc</input>
+      <input keep="true">comp</input>
+      <output>aSel</output>
+    </formula>
+
+    <!-- 全データのヒストグラム（安全のため 平均±1 m/s² の範囲だけ数える） -->
+    <average>
+      <input keep="true">aSel</input>
+      <output as="average">fullMean</output>
+    </average>
+    <formula formula="[1]-1">
+      <input keep="true">fullMean</input>
+      <output>fullLo</output>
+    </formula>
+    <formula formula="[1]+1">
+      <input keep="true">fullMean</input>
+      <output>fullHi</output>
+    </formula>
+    <rangefilter>
+      <input as="in" keep="true">aSel</input>
+      <input as="min" keep="true">fullLo</input>
+      <input as="max" keep="true">fullHi</input>
+      <output as="out">aFull</output>
+    </rangefilter>
+    <min>
+      <input as="y" keep="true">aFull</input>
+      <output as="min">fullMin</output>
+    </min>
+    <formula formula="floor([1]/[2])*[2]">
+      <input keep="true">fullMin</input>
+      <input keep="true">dx</input>
+      <output>fullX0</output>
+    </formula>
+    <binning>
+      <input as="in" keep="true">aFull</input>
+      <input as="x0" keep="true">fullX0</input>
+      <input as="dx" keep="true">dx</input>
+      <output as="binStarts">fullStarts</output>
+      <output as="binCounts">fullCounts</output>
+    </binning>
+    <formula formula="[1_]+[2]/2">
+      <input keep="true">fullStarts</input>
+      <input keep="true">dx</input>
+      <output>fullCenters</output>
+    </formula>
+
+    <!-- 指定区間（tStart〜tEnd）だけ取り出す -->
+    <rangefilter>
+      <input as="in" keep="true">acc_time</input>
+      <input as="min" keep="true">tStart</input>
+      <input as="max" keep="true">tEnd</input>
+      <input as="in" keep="true">aSel</input>
+      <output as="out">tWin</output>
+      <output as="out">aWin</output>
+    </rangefilter>
+    <average>
+      <input keep="true">aWin</input>
+      <output as="average">winMean</output>
+      <output as="stddev">winSd</output>
+    </average>
+    <count>
+      <input keep="true">aWin</input>
+      <output>winN</output>
+    </count>
+    <min>
+      <input as="y" keep="true">aWin</input>
+      <output as="min">winMin</output>
+    </min>
+    <formula formula="floor([1]/[2])*[2]">
+      <input keep="true">winMin</input>
+      <input keep="true">dx</input>
+      <output>winX0</output>
+    </formula>
+    <binning>
+      <input as="in" keep="true">aWin</input>
+      <input as="x0" keep="true">winX0</input>
+      <input as="dx" keep="true">dx</input>
+      <output as="binStarts">winStarts</output>
+      <output as="binCounts">winCounts</output>
+    </binning>
+    <formula formula="[1_]+[2]/2">
+      <input keep="true">winStarts</input>
+      <input keep="true">dx</input>
+      <output>winCenters</output>
+    </formula>
+
+    <!-- ±σ・±2σ に入る割合 -->
+    <formula formula="[1]-[2]"><input keep="true">winMean</input><input keep="true">winSd</input><output>lo1</output></formula>
+    <formula formula="[1]+[2]"><input keep="true">winMean</input><input keep="true">winSd</input><output>hi1</output></formula>
+    <formula formula="[1]-2*[2]"><input keep="true">winMean</input><input keep="true">winSd</input><output>lo2</output></formula>
+    <formula formula="[1]+2*[2]"><input keep="true">winMean</input><input keep="true">winSd</input><output>hi2</output></formula>
+    <rangefilter>
+      <input as="in" keep="true">aWin</input>
+      <input as="min" keep="true">lo1</input>
+      <input as="max" keep="true">hi1</input>
+      <output as="out">in1</output>
+    </rangefilter>
+    <rangefilter>
+      <input as="in" keep="true">aWin</input>
+      <input as="min" keep="true">lo2</input>
+      <input as="max" keep="true">hi2</input>
+      <output as="out">in2</output>
+    </rangefilter>
+    <count><input keep="true">in1</input><output>n1</output></count>
+    <count><input keep="true">in2</input><output>n2</output></count>
+    <formula formula="100*[1]/[2]"><input keep="true">n1</input><input keep="true">winN</input><output>p1</output></formula>
+    <formula formula="100*[1]/[2]"><input keep="true">n2</input><input keep="true">winN</input><output>p2</output></formula>
+
+    <!-- ガウス曲線（同じ平均・σ・データ数・階級の幅で度数に合わせる） -->
+    <formula formula="[1]-4*[2]"><input keep="true">winMean</input><input keep="true">winSd</input><output>gLo</output></formula>
+    <formula formula="[1]+4*[2]"><input keep="true">winMean</input><input keep="true">winSd</input><output>gHi</output></formula>
+    <ramp>
+      <input as="start" keep="true">gLo</input>
+      <input as="stop" keep="true">gHi</input>
+      <input as="length" type="value">200</input>
+      <output as="out">gX</output>
+    </ramp>
+    <formula formula="[1]*[2]/([3]*2.50662827)*exp(0-(([4_]-[5])^2)/(2*[3]^2))">
+      <input keep="true">winN</input>
+      <input keep="true">dx</input>
+      <input keep="true">winSd</input>
+      <input keep="true">gX</input>
+      <input keep="true">winMean</input>
+      <output>gY</output>
+    </formula>
+    <!-- ずれのベクトルの大きさ |Δa|（指定区間・3成分） -->
+    <rangefilter>
+      <input as="in" keep="true">acc_time</input>
+      <input as="min" keep="true">tStart</input>
+      <input as="max" keep="true">tEnd</input>
+      <input as="in" keep="true">accX</input>
+      <input as="in" keep="true">accY</input>
+      <input as="in" keep="true">accZ</input>
+      <output as="out">tWin3</output>
+      <output as="out">wx</output>
+      <output as="out">wy</output>
+      <output as="out">wz</output>
+    </rangefilter>
+    <average><input keep="true">wx</input><output as="average">mx</output><output as="stddev">sx</output></average>
+    <average><input keep="true">wy</input><output as="average">my</output><output as="stddev">sy</output></average>
+    <average><input keep="true">wz</input><output as="average">mz</output><output as="stddev">sz</output></average>
+    <formula formula="sqrt(([1_]-[4])^2+([2_]-[5])^2+([3_]-[6])^2)">
+      <input keep="true">wx</input>
+      <input keep="true">wy</input>
+      <input keep="true">wz</input>
+      <input keep="true">mx</input>
+      <input keep="true">my</input>
+      <input keep="true">mz</input>
+      <output>rDev</output>
+    </formula>
+    <formula formula="[1_]^2"><input keep="true">rDev</input><output>r2Dev</output></formula>
+    <average><input keep="true">rDev</input><output as="average">rMean</output></average>
+    <average><input keep="true">r2Dev</input><output as="average">r2Mean</output></average>
+    <count><input keep="true">rDev</input><output>rN</output></count>
+    <formula formula="[1]^2+[2]^2+[3]^2"><input keep="true">sx</input><input keep="true">sy</input><input keep="true">sz</input><output>varSum</output></formula>
+    <formula formula="sqrt([1]/3)"><input keep="true">r2Mean</input><output>sM</output></formula>
+    <binning>
+      <input as="in" keep="true">rDev</input>
+      <input as="x0" type="value">0</input>
+      <input as="dx" keep="true">dxR</input>
+      <output as="binStarts">rStarts</output>
+      <output as="binCounts">rCounts</output>
+    </binning>
+    <formula formula="[1_]+[2]/2"><input keep="true">rStarts</input><input keep="true">dxR</input><output>rCenters</output></formula>
+    <formula formula="5*[1]"><input keep="true">sM</input><output>mHi</output></formula>
+    <ramp>
+      <input as="start" type="value">0</input>
+      <input as="stop" keep="true">mHi</input>
+      <input as="length" type="value">200</input>
+      <output as="out">mX</output>
+    </ramp>
+    <formula formula="[1]*[2]*0.79788456*[4_]^2/[3]^3*exp(0-[4_]^2/(2*[3]^2))">
+      <input keep="true">rN</input>
+      <input keep="true">dxR</input>
+      <input keep="true">sM</input>
+      <input keep="true">mX</input>
+      <output>mY</output>
+    </formula>
+    <!-- ① 0〜5秒の値（表示は最新値。5秒で止まる） -->
+    <rangefilter>
+      <input as="in" keep="true">acc_time</input>
+      <input as="min" keep="true">t5a</input>
+      <input as="max" keep="true">t5b</input>
+      <input as="in" keep="true">aSel</input>
+      <output as="out">t5t</output>
+      <output as="out">t5v</output>
+    </rangefilter>
+    <formula formula="([1_]-[2])/[3]"><input keep="true">t5v</input><input keep="true">winMean</input><input keep="true">winSd</input><output>z5</output></formula>
+    <!-- 平均の不確かさ σ/√N -->
+    <formula formula="[1]/sqrt([2])"><input keep="true">winSd</input><input keep="true">winN</input><output>sem</output></formula>
+  </analysis>
+
+  <views>
+    <view label="① 1回の測定">
+      <info label="スマホを机に置いて開始し、触らずに待ちます。最初の5秒間は値がリアルタイムで変わり、5秒で止まります。止まった値があなたの「1回の測定値」です。班の人と比べてみよう。"/>
+      <value label="経過時間" size="1.2" precision="1" unit="s">
+        <input>t5t</input>
+      </value>
+      <value label="加速度の大きさ" size="3" precision="3" unit="m/s²">
+        <input>t5v</input>
+      </value>
+      <info label="（5秒の間、数字は止まっていたでしょうか？　同じスマホでもう一度測ると、止まった値は同じになるでしょうか？）"/>
+    </view>
+
+    <view label="② 分布を見る">
+      <graph label="1〜21秒のヒストグラムとガウス曲線" labelX="a" unitX="m/s²" labelY="度数" aspectRatio="1.6" minY="0" scaleMinY="fixed">
+        <input axis="x">winCenters</input>
+        <input axis="y" style="vbars" lineWidth="0.9" color="yellow">winCounts</input>
+        <input axis="x">gX</input>
+        <input axis="y" style="lines" lineWidth="2" color="orange">gY</input>
+      </graph>
+      <value label="データ数 N" size="1.5" precision="0"><input>winN</input></value>
+      <value label="平均" size="1.5" precision="4" unit="m/s²"><input>winMean</input></value>
+      <value label="標準偏差 σ（1回の値のばらつき）" size="1.5" precision="4" unit="m/s²"><input>winSd</input></value>
+      <value label="平均の不確かさ σ/√N" size="1.5" precision="5" unit="m/s²"><input>sem</input></value>
+      <value label="±σ 内の割合（理論 68.3）" size="1.2" precision="1" unit="%"><input>p1</input></value>
+      <value label="±2σ 内の割合（理論 95.4）" size="1.2" precision="1" unit="%"><input>p2</input></value>
+      <separator height="1"/>
+      <value label="①の値（5秒の時点）" size="1.2" precision="4" unit="m/s²"><input>t5v</input></value>
+      <value label="①の値は平均から何σずれていたか" size="1.2" precision="2" unit="σ"><input>z5</input></value>
+    </view>
+
+    <view label="③ 全データ">
+      <graph label="時間グラフ（オレンジ＝②で使う区間）" timeOnX="true" labelX="t" unitX="s" labelY="a" unitY="m/s²" aspectRatio="2.5">
+        <input axis="x" color="white">acc_time</input>
+        <input axis="y">aSel</input>
+        <input axis="x" color="orange">tWin</input>
+        <input axis="y">aWin</input>
+      </graph>
+      <graph label="全データのヒストグラム（区間の外も含む）" labelX="a" unitX="m/s²" labelY="度数" aspectRatio="2" minY="0" scaleMinY="fixed">
+        <input axis="x">fullCenters</input>
+        <input axis="y" style="vbars" lineWidth="0.9" color="white">fullCounts</input>
+      </graph>
+      <info label="②と比べて、はみ出している点はどこから来たのか、時間グラフで探してみよう。"/>
+    </view>
+
+    <view label="④ ずれの大きさ">
+      <info label="x・y・z それぞれの平均からのずれを1本のベクトルとみなし、その大きさ |Δa| の分布を描きます（指定区間）。気体分子の「速度の成分」と「速さ」の関係と同じ構図です。"/>
+      <graph label="|Δa| のヒストグラムとマクスウェル分布型の曲線" labelX="|Δa|" unitX="m/s²" labelY="度数" aspectRatio="2" minX="0" scaleMinX="fixed" minY="0" scaleMinY="fixed">
+        <input axis="x">rCenters</input>
+        <input axis="y" style="vbars" lineWidth="0.9" color="yellow">rCounts</input>
+        <input axis="x">mX</input>
+        <input axis="y" style="lines" lineWidth="2" color="orange">mY</input>
+      </graph>
+      <value label="データ数 N" size="1.5" precision="0"><input>rN</input></value>
+      <value label="|Δa| の平均" size="1.5" precision="4" unit="m/s²"><input>rMean</input></value>
+      <value label="|Δa|² の平均" size="1.5" precision="1" factor="1000000" unit="×10⁻⁶ (m/s²)²"><input>r2Mean</input></value>
+      <value label="σx²＋σy²＋σz²" size="1.5" precision="1" factor="1000000" unit="×10⁻⁶ (m/s²)²"><input>varSum</input></value>
+      <info label="下の2つがほぼ等しくなる ＝ ⟨v²⟩＝⟨vx²⟩＋⟨vy²⟩＋⟨vz²⟩ と同じ関係です。"/>
+      <value label="σx" size="1" precision="4" unit="m/s²"><input>sx</input></value>
+      <value label="σy" size="1" precision="4" unit="m/s²"><input>sy</input></value>
+      <value label="σz" size="1" precision="4" unit="m/s²"><input>sz</input></value>
+    </view>
+
+    <view label="⑤ 設定">
+      <info label="測定を始める前に設定してください。成分は②③の量です（①も同じ成分の値を表示します）。"/>
+      <dropdown label="成分" default="2">
+        <output>comp</output>
+        <map value="0">x</map>
+        <map value="1">y</map>
+        <map value="2">z</map>
+        <map value="3">大きさ |a|</map>
+      </dropdown>
+      <edit label="使う区間の開始" unit="s" default="1" signed="false" min="0">
+        <output>tStart</output>
+      </edit>
+      <edit label="使う区間の終了" unit="s" default="11" signed="false" min="0">
+        <output>tEnd</output>
+      </edit>
+      <edit label="階級の幅" unit="m/s²" default="0.002" signed="false" min="0.0001">
+        <output>dx</output>
+      </edit>
+      <edit label="|Δa| の階級の幅" unit="m/s²" default="0.001" signed="false" min="0.0001">
+        <output>dxR</output>
+      </edit>
+      <separator height="1"/>
+      <info label="自動停止までの時間は、メニューの「時間指定実行」で変えられます（初期値：開始の遅れ 0 秒、停止まで 22 秒）。"/>
+      <info label="全データのヒストグラムは、重くならないよう全体の平均±1 m/s² の範囲だけを数えます。"/>
+    </view>
+  </views>
+
+  <export>
+    <set name="Raw Data">
+      <data name="Time (s)">acc_time</data>
+      <data name="Acceleration x (m/s^2)">accX</data>
+      <data name="Acceleration y (m/s^2)">accY</data>
+      <data name="Acceleration z (m/s^2)">accZ</data>
+      <data name="Absolute acceleration (m/s^2)">acc</data>
+    </set>
+    <set name="Histogram (window)">
+      <data name="Bin start (m/s^2)">winStarts</data>
+      <data name="Count">winCounts</data>
+    </set>
+  </export>
+</phyphox>
