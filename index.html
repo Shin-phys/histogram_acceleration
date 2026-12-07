@@ -79,6 +79,16 @@ input[type=number]{width:7em}
 .terms details:first-of-type{margin-top:8px}
 .terms summary{cursor:pointer;padding:10px 2px;font-weight:600;min-height:44px;list-style-position:inside}
 .terms p{margin:0 0 12px;font-size:15px;line-height:1.7}
+.six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.slot{border:1.5px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute);line-height:1.5}
+.slot b{display:block;font-size:15px;color:var(--ink)}
+.slot.done{border-style:solid;border-color:var(--ok)}
+.slot .v{font-size:15px;color:var(--ink);font-weight:600}
+.ax{border-top:1px solid var(--line);padding:10px 0 4px}
+.ax:first-child{border-top:0}
+.ax table td{font-size:14px;padding:4px 2px}
+.csv{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.csv .btn{font-size:14px;min-height:40px;padding:6px 12px}
 </style>
 </head>
 <body>
@@ -99,7 +109,8 @@ input[type=number]{width:7em}
     <button role="tab" data-t="t2" aria-selected="false">② 分布を見る</button>
     <button role="tab" data-t="t3" aria-selected="false">③ 全データ</button>
     <button role="tab" data-t="t4" aria-selected="false">④ ずれの大きさ</button>
-    <button role="tab" data-t="t5" aria-selected="false">⑤ 設定</button>
+    <button role="tab" data-t="t6" aria-selected="false">⑤ 6面くらべ</button>
+    <button role="tab" data-t="t5" aria-selected="false">⑥ 設定</button>
   </nav>
 </header>
 <main>
@@ -135,8 +146,9 @@ input[type=number]{width:7em}
   <div class="card" id="histCard" hidden><b>これまでの測定（加速度の大きさ |a|、②の区間）</b>
     <div class="scroll"><table><thead><tr><td>重ねる</td><td>回</td><td>条件・置き方</td><td>平均</td><td>σ</td></tr></thead><tbody id="histBody"></tbody></table></div>
     <div class="warn" id="histMsg"></div>
-    <p class="mute">置き方を変えて平均を比べてみよう。重力は同じなのに平均が変わるなら、それはセンサーの系統誤差です。</p></div>
-  <div class="card terms"><b>用語の解説</b><span class="mute">（タップで開く）</span><details><summary>ヒストグラム</summary><p>測定値をいくつかの区間（階級）に分け、それぞれに入った個数を棒の高さで表したグラフ。値がどのあたりに集まり、どのくらい広がっているかが一目で分かる。</p></details><details><summary>階級の幅</summary><p>ヒストグラムの棒1本が受け持つ値の範囲。狭すぎると棒がでこぼこになり、広すぎると形がつぶれる。「おすすめの幅」は、データ数とばらつきから計算した目安（スコットの公式 3.49σ÷∛N）。測定中は、最初の2秒分のデータから決めた幅のまま変わらないので、棒が伸びていく様子を見られる。</p></details><details><summary>度数</summary><p>その階級に入ったデータの個数。階級の幅を広げると、1本の棒に入る個数が増えて棒が高くなる。</p></details><details><summary>確率密度</summary><p>度数を「データ数×階級の幅」で割った値。棒の面積が「その範囲に入る割合」になり、棒の面積の合計は1になる。階級の幅を変えても高さがそろうので、ガウス曲線と比べやすい。</p></details><details><summary>ガウス曲線（オレンジの線）</summary><p>このデータと同じ平均・標準偏差をもつガウス分布（正規分布）の形。小さな偶然のずれがたくさん重なると、測定値はこの釣鐘型に分布する。</p></details><details><summary>データ数 N</summary><p>ヒストグラムに使った値の個数。⑤で設定した区間（初期値1〜21秒）の値だけを使っている。</p></details><details><summary>平均</summary><p>値の合計をデータ数で割ったもの。偶然のずれはプラスとマイナスで打ち消し合うので、平均は真の値のいちばんよい推定値になる。ただし、一方向にずれる系統誤差は打ち消されない。</p></details><details><summary>標準偏差 σ</summary><p>1回1回の測定値が、平均からどのくらいばらつくかの目安。各値と平均の差を2乗して平均し、平方根をとったもの。グラフの網掛けは平均±σの範囲。</p></details><details><summary>平均の不確かさ σ/√N</summary><p>平均値そのものがどのくらい確かかの目安。データを4倍にすると半分になる。測定の結果は「平均 ± σ/√N」の形で書く。</p></details><details><summary>±σ 内の割合</summary><p>平均±σの範囲に入ったデータの割合。ガウス分布なら約68.3%になる。</p></details><details><summary>±2σ 内の割合</summary><p>平均±2σの範囲に入ったデータの割合。ガウス分布なら約95.4%。外に出るのは約5%なので、平均から2σ以上ずれた値は「めずらしい」と考える目安になる。</p></details><details><summary>エラーバー（グラフ上部の横棒）</summary><p>ヒストグラムを「中心の点（平均）」と「横棒（ばらつきの幅）」に縮めて描いたもの。±σにすると1回1回の値のばらつきを、±σ/√Nにすると平均値そのものの確かさを表す。データが多いと±σ/√Nはとても短くなる。グラフにエラーバーを描くときは、どちらの意味かを必ず書く。</p></details><details><summary>①の値は平均から ○σ</summary><p>①で止めた1回の値が、平均から標準偏差の何倍ずれていたか。±1σ以内ならよくあるずれ、±2σを超えるならめずらしいずれ。1回の値がずれていても、それだけで失敗とは言えない。</p></details></div>
+    <p class="mute">置き方を変えて平均を比べてみよう。重力は同じなのに平均が変わるなら、それはセンサーの系統誤差です。</p>
+    <div class="csv"><button class="btn" type="button" data-csv="sum">まとめをCSVで保存</button><button class="btn" type="button" data-csv="raw">生データをCSVで保存</button></div></div>
+  <div class="card terms"><b>用語の解説</b><span class="mute">（タップで開く）</span><details><summary>ヒストグラム</summary><p>測定値をいくつかの区間（階級）に分け、それぞれに入った個数を棒の高さで表したグラフ。値がどのあたりに集まり、どのくらい広がっているかが一目で分かる。</p></details><details><summary>階級の幅</summary><p>ヒストグラムの棒1本が受け持つ値の範囲。狭すぎると棒がでこぼこになり、広すぎると形がつぶれる。「おすすめの幅」は、データ数とばらつきから計算した目安（スコットの公式 3.49σ÷∛N）。測定中は、最初の2秒分のデータから決めた幅のまま変わらないので、棒が伸びていく様子を見られる。</p></details><details><summary>度数</summary><p>その階級に入ったデータの個数。階級の幅を広げると、1本の棒に入る個数が増えて棒が高くなる。</p></details><details><summary>確率密度</summary><p>度数を「データ数×階級の幅」で割った値。棒の面積が「その範囲に入る割合」になり、棒の面積の合計は1になる。階級の幅を変えても高さがそろうので、ガウス曲線と比べやすい。</p></details><details><summary>ガウス曲線（オレンジの線）</summary><p>このデータと同じ平均・標準偏差をもつガウス分布（正規分布）の形。小さな偶然のずれがたくさん重なると、測定値はこの釣鐘型に分布する。</p></details><details><summary>データ数 N</summary><p>ヒストグラムに使った値の個数。⑥で設定した区間（初期値1〜21秒）の値だけを使っている。</p></details><details><summary>平均</summary><p>値の合計をデータ数で割ったもの。偶然のずれはプラスとマイナスで打ち消し合うので、平均は真の値のいちばんよい推定値になる。ただし、一方向にずれる系統誤差は打ち消されない。</p></details><details><summary>標準偏差 σ</summary><p>1回1回の測定値が、平均からどのくらいばらつくかの目安。各値と平均の差を2乗して平均し、平方根をとったもの。グラフの網掛けは平均±σの範囲。</p></details><details><summary>平均の不確かさ σ/√N</summary><p>平均値そのものがどのくらい確かかの目安。データを4倍にすると半分になる。測定の結果は「平均 ± σ/√N」の形で書く。</p></details><details><summary>±σ 内の割合</summary><p>平均±σの範囲に入ったデータの割合。ガウス分布なら約68.3%になる。</p></details><details><summary>±2σ 内の割合</summary><p>平均±2σの範囲に入ったデータの割合。ガウス分布なら約95.4%。外に出るのは約5%なので、平均から2σ以上ずれた値は「めずらしい」と考える目安になる。</p></details><details><summary>エラーバー（グラフ上部の横棒）</summary><p>ヒストグラムを「中心の点（平均）」と「横棒（ばらつきの幅）」に縮めて描いたもの。±σにすると1回1回の値のばらつきを、±σ/√Nにすると平均値そのものの確かさを表す。データが多いと±σ/√Nはとても短くなる。グラフにエラーバーを描くときは、どちらの意味かを必ず書く。</p></details><details><summary>①の値は平均から ○σ</summary><p>①で止めた1回の値が、平均から標準偏差の何倍ずれていたか。±1σ以内ならよくあるずれ、±2σを超えるならめずらしいずれ。1回の値がずれていても、それだけで失敗とは言えない。</p></details></div>
 </section>
 
 <section id="t3" hidden>
@@ -159,6 +171,35 @@ input[type=number]{width:7em}
     <p class="mute" id="n4"></p>
     <div class="stats" id="s4"></div>
     <p class="mute">⟨|Δa|²⟩ と σx²＋σy²＋σz² は、3成分のばらつきがそろっていなくても等しくなります（気体分子の ⟨v²⟩＝⟨vx²⟩＋⟨vy²⟩＋⟨vz²⟩ と同じ関係）。オレンジのマクスウェル分布の形になるのは、3成分のσが等しいときだけです。気体分子は向きによる違いがないので、σがそろいます。</p>
+  </div>
+</section>
+
+<section id="t6" hidden>
+  <div class="card">
+    <b>スマホの6つの面を、順番に下にして測ろう</b>
+    <p class="mute">置き方は自動で判定され、下のマスが埋まっていきます（傾きが10°より大きいときは入りません）。同じ面を何度か測ったときは、最後の測定を使います。</p>
+    <div class="row"><span class="mute">記録を始めるまで</span><div class="seg"><button type="button" id="dl0" aria-pressed="true">すぐ</button><button type="button" id="dl5" aria-pressed="false">5秒後</button><button type="button" id="dl10" aria-pressed="false">10秒後</button></div></div>
+    <p class="mute">画面を下にする・立てるなど、置いたあとにボタンを押せない向きは「5秒後」にして、「開始」を押してから置きます（すべての測定に効きます）。</p>
+    <div class="row"><label for="gloc">この場所の重力加速度 g</label><input type="number" id="gloc" value="9.80" step="0.001" inputmode="decimal"> m/s²</div>
+    <div class="six" id="six"></div>
+  </div>
+  <div class="card">
+    <div class="mute">6つの面の |a| の平均（エラーバーは ±σ/√N、点線は g）</div>
+    <div class="fig"><canvas id="c6"></canvas></div>
+    <p class="q">どの面でも重力は同じはずです。平均の差は、±σ/√N（平均の不確かさ）と比べて大きいですか？</p>
+  </div>
+  <div class="card">
+    <b>表と裏をペアにすると</b>
+    <p class="mute">ある軸の＋側を上にしたときの読みを r₊、−側を上にしたときの読みを r₋（マイナスの値）とします。センサーの読みが「真の値×目盛りの倍率＋ゼロ点のずれ」だとすると、2つを足すと重力が消えてゼロ点のずれだけが残り、引くとゼロ点のずれが消えて g だけが残ります。</p>
+    <div id="axes6"><p class="mute">表と裏の両方を測った軸から表示されます。</p></div>
+  </div>
+  <div class="card terms"><b>もっと調べる</b><span class="mute">（タップで開く）</span>
+    <details><summary>机の傾きのせいではない？</summary><p>|a| は向きに関係しない大きさなので、机が少し傾いていても変わりません。ペアの計算に使う「軸の成分」は傾きθで g×(1−cosθ) だけ小さくなりますが、1°で約0.0015 m/s²、3°でも約0.013 m/s² です。各マスの「傾き」と比べてみよう。</p></details>
+    <details><summary>σ（ばらつき）は、どこに付いている？</summary><p>面ごとの x・y・z 成分のσです。σが大きいのは「いつも同じセンサーの軸」でしょうか、それとも「そのとき鉛直になっていた軸」でしょうか。</p><div class="scroll"><table><thead><tr><td>面</td><td>σx</td><td>σy</td><td>σz</td></tr></thead><tbody id="sig6"></tbody></table></div></details>
+  </div>
+  <div class="card"><b>データを保存する</b>
+    <p class="mute">表計算ソフトで開けるCSVファイルとして、この端末に保存します（外部には送信しません）。「まとめ」は測定1回が1行、「生データ」はすべての点です。</p>
+    <div class="csv"><button class="btn" type="button" data-csv="sum">まとめをCSVで保存</button><button class="btn" type="button" data-csv="raw">生データをCSVで保存</button></div>
   </div>
 </section>
 
@@ -2329,7 +2370,7 @@ const R = { t: [], x: [], y: [], z: [], a: [] };
 let running = false, t0 = 0, handler = null, raf = 0, lastDraw = 0, source = '';
 let measCond = '', curCond = '';
 const condNow = () => $('cond').value === 'その他' ? ($('condTxt').value.trim() || 'その他') : $('cond').value;
-let ebMode = 's';
+let ebMode = 's', delay = 0, waiting = false, waitTimer = 0;
 let userW = false, wUser = 0, lockW = null, dens = false, tab = 't1', measureNo = 0, curId = 0, idSeq = 0, selManual = false, cmpMode = 'h';
 const sel = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2342,21 +2383,26 @@ const f = (v, d) => (isFinite(v) ? v.toFixed(d) : '―');
 const g3 = (v, n = 3) => { if (!isFinite(v)) return '―'; if (v === 0) return '0'; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(v)))); return v.toFixed(Math.min(d, 8)); };
 const clear = () => { for (const k in R) R[k] = []; };
 const history = [];
-function orientOf(i0, i1) {
+const FACES = [['+z', '寝かせる（画面が上）', '画面が上'], ['-z', '寝かせる（画面が下）', '画面が下'], ['+y', '縦に立てる（下端が下）', '下端が下'], ['-y', '縦に立てる（上端が下）', '上端が下'], ['+x', '横に立てる（左側面が下）', '左側面が下'], ['-x', '横に立てる（右側面が下）', '右側面が下']];
+const FACE = Object.fromEntries(FACES.map(q => [q[0], q]));
+function orientInfo(i0, i1) {
   let sx = 0, sy = 0, sz = 0, n = 0;
   for (let i = Math.max(0, i0); i < Math.min(R.t.length, i1); i++) { sx += R.x[i]; sy += R.y[i]; sz += R.z[i]; n++; }
-  if (n < 5) return '';
+  if (n < 5) return { label: '' };
   sx /= n; sy /= n; sz /= n; const g = Math.hypot(sx, sy, sz), ax = Math.abs(sx), ay = Math.abs(sy), az = Math.abs(sz), mx = Math.max(ax, ay, az);
-  if (g < 5) return '判定できない（動いている）';
-  const base = mx === az ? (sz > 0 ? '寝かせる（画面が上）' : '寝かせる（画面が下）') : mx === ay ? '縦に立てる' : '横に立てる';
+  if (g < 5) return { label: '判定できない（動いている）' };
+  const key = mx === az ? (sz > 0 ? '+z' : '-z') : mx === ay ? (sy > 0 ? '+y' : '-y') : (sx > 0 ? '+x' : '-x');
+  const tilt = Math.acos(Math.min(1, mx / g)) * 180 / Math.PI;
   const near = mx === az ? '寝かせた状態' : mx === ay ? '縦' : '横';
-  return mx / g > 0.9 ? base : '斜め（' + near + 'に近い）';
+  return { key, tilt, label: mx / g > 0.9 ? FACE[key][1] : '斜め（' + near + 'に近い）' };
 }
-const oriAll = () => { const idx = win(); return idx.length > 5 ? orientOf(idx[0], idx[idx.length - 1] + 1) : orientOf(0, R.t.length); };
+const orientOf = (i0, i1) => orientInfo(i0, i1).label;
+const oriInfoAll = () => { const idx = win(); return idx.length > 5 ? orientInfo(idx[0], idx[idx.length - 1] + 1) : orientInfo(0, R.t.length); };
+const oriAll = () => oriInfoAll().label;
 function record() {
   const idx = win(); if (idx.length < 10) return;
-  const st = stats(idx.map(i => R.a[i]));
-  history.push({ id: curId, no: source === 'sample' ? 'サンプル' : measureNo, cond: curCond, ori: oriAll(), n: st.n, m: st.m, sd: st.sd, d: { t: R.t.slice(), x: R.x.slice(), y: R.y.slice(), z: R.z.slice(), a: R.a.slice() } });
+  const st = stats(idx.map(i => R.a[i])), oi = oriInfoAll();
+  history.push({ id: curId, no: source === 'sample' ? 'サンプル' : measureNo, cond: curCond, ori: oi.label, key: oi.key, tilt: oi.tilt, ws: +$('ws').value || 0, we: +$('we').value || STOP, n: st.n, m: st.m, sd: st.sd, sem: st.sem, c: [R.x, R.y, R.z].map(s => stats(idx.map(i => s[i]))), d: { t: R.t.slice(), x: R.x.slice(), y: R.y.slice(), z: R.z.slice(), a: R.a.slice() } });
   drawHistory();
 }
 const others = () => history.filter(h => h.id !== curId);
@@ -2377,11 +2423,22 @@ const series = i => [R.x, R.y, R.z, R.a][i];
 
 /* ---------- measurement ---------- */
 async function start() {
-  if (typeof DeviceMotionEvent === 'undefined') { $('state').textContent = 'この端末・ブラウザでは加速度センサーが使えません。⑤のサンプルデータで試せます。'; return; }
+  if (typeof DeviceMotionEvent === 'undefined') { $('state').textContent = 'この端末・ブラウザでは加速度センサーが使えません。⑥のサンプルデータで試せます。'; return; }
   if (typeof DeviceMotionEvent.requestPermission === 'function') {
     try { if (await DeviceMotionEvent.requestPermission() !== 'granted') { $('state').textContent = 'センサーの使用が許可されませんでした。'; return; } }
     catch (e) { $('state').textContent = '許可の取得に失敗しました（HTTPSで開いているか確認してください）。'; return; }
   }
+  if (delay > 0) {
+    let left = delay; waiting = true; curCond = condNow();
+    $('bStart').disabled = true; $('bStop').disabled = false; $('cond').disabled = $('condTxt').disabled = true;
+    const tick = () => { $('state').textContent = `【${curCond}】あと ${left} 秒で記録を始めます。いまのうちに置いて、手を離してください。`; };
+    tick(); waitTimer = setInterval(() => { left--; if (left <= 0) { clearInterval(waitTimer); waitTimer = 0; waiting = false; begin(); } else tick(); }, 1000);
+    return;
+  }
+  begin();
+}
+function cancelWait() { clearInterval(waitTimer); waitTimer = 0; waiting = false; $('bStart').disabled = false; $('bStop').disabled = true; $('cond').disabled = $('condTxt').disabled = false; $('state').textContent = '待ち時間のあいだに止めました。'; }
+function begin() {
   clear(); source = 'live'; measureNo++; newMeasurement(); drawHistory(); curCond = condNow(); running = true; t0 = performance.now(); lockW = null; userW = false;
   handler = e => {
     const g = e.accelerationIncludingGravity;
@@ -2396,6 +2453,7 @@ async function start() {
   loop();
 }
 function stop() {
+  if (waiting) { cancelWait(); return; }
   if (!running) return;
   running = false; window.removeEventListener('devicemotion', handler); handler = null;
   $('bStart').disabled = false; $('bStop').disabled = true; $('cond').disabled = $('condTxt').disabled = false; $('bStart').textContent = (measureNo + 1) + '回目を測る';
@@ -2407,7 +2465,7 @@ function loop() {
   if (now - lastDraw < 200) return;
   lastDraw = now; render(false);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && running) { stop(); $('state').textContent = '画面を離れたので測定を止めました。'; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && waiting) cancelWait(); if (document.hidden && running) { stop(); $('state').textContent = '画面を離れたので測定を止めました。'; } });
 
 /* ---------- statistics ---------- */
 function win() { const ws = +$('ws').value || 0, we = +$('we').value || STOP; const idx = []; R.t.forEach((t, i) => { if (t >= ws && t <= we) idx.push(i); }); return idx; }
@@ -2503,6 +2561,70 @@ function anisoPdf(sx, sy, sz, rmax) {
 const maxwell = s => z => (z < 0 ? 0 : Math.sqrt(2 / Math.PI) * z * z / s ** 3 * Math.exp(-z * z / (2 * s * s)));
 const statsHTML = items => items.map(([k, v, note, hi]) => `<div class="${hi ? 'hi' : ''}"><span>${k}</span><b class="num">${v}</b>${note ? `<em>${note}</em>` : ''}</div>`).join('');
 
+/* ---------- 6 faces ---------- */
+const TILT_MAX = 10;
+const sixPick = () => { const o = {}; history.forEach(h => { if (h.key && h.tilt <= TILT_MAX && h.c && h.c[0]) o[h.key] = h; }); return o; };
+const gLoc = () => { const g = +$('gloc').value; return g > 5 && g < 15 ? g : 9.80; };
+function drawSix() {
+  const P = sixPick(), g = gLoc(), done = FACES.filter(q => P[q[0]]).length;
+  $('six').innerHTML = FACES.map(([k, , short]) => {
+    const h = P[k]; if (!h) return `<div class="slot"><b>${short}</b>まだ</div>`;
+    const d = h.m - g, z = d / h.sem;
+    return `<div class="slot done"><b>${short}</b><span class="v num">${fmtPM(h.m, h.sem, 1)}</span><br>g との差 <span class="num">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(4)}</span>（σ/√N の<span class="num">${Math.abs(z) >= 10 ? Math.abs(z).toFixed(0) : Math.abs(z).toFixed(1)}</span>倍）<br>傾き <span class="num">${h.tilt.toFixed(1)}°</span>・${esc(h.no)}${h.no === 'サンプル' ? '' : '回目'}</div>`;
+  }).join('') + `<div class="mute" style="grid-column:1/-1">${done} / 6 面</div>`;
+  // chart
+  const { x, W, H } = canv($('c6')), C = col(); x.clearRect(0, 0, W, H);
+  const pts = FACES.map((q, i) => ({ q, i, h: P[q[0]] })).filter(p => p.h);
+  if (!pts.length) { x.fillStyle = C.mute; x.textAlign = 'center'; x.font = '14px system-ui'; x.fillText('6面のどれかを測ると表示されます', W / 2, H / 2); }
+  else {
+    let lo = g, hi = g; pts.forEach(p => { lo = Math.min(lo, p.h.m - p.h.sem); hi = Math.max(hi, p.h.m + p.h.sem); });
+    const pad = Math.max((hi - lo) * 0.18, 0.005); lo -= pad; hi += pad;
+    const L = W < 420 ? 52 : 60, top = 22, B = 40, pw = W - L - 10, ph = H - top - B;
+    const Y = v => top + ph - (v - lo) / (hi - lo) * ph, X = i => L + (i + .5) * pw / 6;
+    x.font = '12px system-ui,sans-serif'; x.strokeStyle = C.line; x.fillStyle = C.mute; x.lineWidth = 1; x.textAlign = 'right'; x.textBaseline = 'middle';
+    const yt = ticks(lo, hi, 4); yt.out.forEach(v => { if (v < lo || v > hi) return; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + pw, Y(v) + .5); x.stroke(); x.fillText(v.toFixed(dec(yt.st)), L - 4, Y(v)); });
+    x.save(); x.translate(11, top + ph / 2); x.rotate(-Math.PI / 2); x.textAlign = 'center'; x.fillStyle = C.ink; x.fillText('|a| の平均（m/s²）', 0, 0); x.restore();
+    x.textAlign = 'center'; x.textBaseline = 'top'; x.fillStyle = C.ink;
+    FACES.forEach((q, i) => { const s = q[2]; if (pw < 330) { x.fillText(s.slice(0, 2), X(i), top + ph + 4); x.fillText(s.slice(2), X(i), top + ph + 19); } else x.fillText(s, X(i), top + ph + 6); });
+    x.strokeStyle = C.line; [2, 4].forEach(i => { x.beginPath(); x.moveTo(L + i * pw / 6 + .5, top); x.lineTo(L + i * pw / 6 + .5, top + ph); x.stroke(); });
+    x.strokeStyle = C.acc; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(L, Y(g)); x.lineTo(L + pw, Y(g)); x.stroke(); x.setLineDash([]);
+    x.fillStyle = C.acc; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillText('g ＝ ' + g.toFixed(Math.max(2, ($('gloc').value.split('.')[1] || '').length)), L + 4, Y(g) - 2);
+    pts.forEach(p => { const cx = X(p.i), cy = Y(p.h.m), a = Y(p.h.m + p.h.sem), b = Y(p.h.m - p.h.sem); x.strokeStyle = C.ink; x.fillStyle = C.ink; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, a); x.lineTo(cx, b); x.moveTo(cx - 5, a); x.lineTo(cx + 5, a); x.moveTo(cx - 5, b); x.lineTo(cx + 5, b); x.stroke(); x.beginPath(); x.arc(cx, cy, 4.5, 0, 7); x.fill();
+      x.font = '600 11px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(p.h.m.toFixed(3), cx, Math.min(a, cy - 6) - 2); });
+  }
+  // axis pairs
+  const AX = [['z', 2, '画面が上', '画面が下'], ['y', 1, '下端が下', '上端が下'], ['x', 0, '左側面が下', '右側面が下']];
+  const rows = AX.filter(([n]) => P['+' + n] && P['-' + n]).map(([n, ci, up, dn]) => {
+    const p = P['+' + n].c[ci], q = P['-' + n].c[ci], u = 0.5 * Math.hypot(p.sem, q.sem), gE = (p.m - q.m) / 2, b = (p.m + q.m) / 2;
+    return { n, gE, u, html: `<div class="ax"><b>${n} 軸</b>（${up} ↔ ${dn}）<table><tbody>
+      <tr><td>r₊（${up}）</td><td class="num">${fmtPM(p.m, p.sem, 1)}</td></tr>
+      <tr><td>r₋（${dn}）</td><td class="num">${fmtPM(q.m, q.sem, 1)}</td></tr>
+      <tr><td><b>g の推定</b> (r₊−r₋)/2</td><td class="num"><b>${fmtPM(gE, u, 1)}</b></td></tr>
+      <tr><td><b>ゼロ点のずれ</b> (r₊+r₋)/2</td><td class="num"><b>${fmtPM(b, u, 1)}</b></td></tr>
+      <tr><td>目盛りの倍率 g の推定÷g</td><td class="num">${(gE / g).toFixed(4)}</td></tr></tbody></table></div>` };
+  });
+  $('axes6').innerHTML = rows.length ? rows.map(r => r.html).join('') + (rows.length >= 2 ? `<p class="mute">g の推定（${rows.map(r => r.n + '軸 ' + r.gE.toFixed(4)).join('、')}）は、ゼロ点のずれを打ち消した値です。軸どうしの差が残るなら、それは目盛りの倍率の違いです。</p>` : '') : '<p class="mute">表と裏の両方を測った軸から表示されます。</p>';
+  $('sig6').innerHTML = FACES.filter(q => P[q[0]]).map(q => { const c = P[q[0]].c, mx = Math.max(...c.map(s => s.sd)); return `<tr><td>${q[2]}</td>${c.map(s => `<td class="num${s.sd === mx ? ' warn' : ''}">${g3(s.sd, 2)}</td>`).join('')}</tr>`; }).join('') || '<tr><td colspan="4" class="mute">まだありません</td></tr>';
+}
+/* ---------- CSV ---------- */
+function csvCell(v) { let s = String(v ?? ''); if (/^[=+\-@]/.test(s) && isNaN(+s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function saveCSV(kind) {
+  if (!history.length) { $('state').textContent = '保存するデータがまだありません。'; return; }
+  const rows = [];
+  if (kind === 'sum') {
+    rows.push(['回', '条件', '置き方', '上を向いた軸', '傾き(度)', '区間開始(s)', '区間終了(s)', 'N', '|a|平均(m/s2)', '|a|σ', '|a|σ/√N', 'x平均', 'xσ', 'y平均', 'yσ', 'z平均', 'zσ']);
+    history.forEach(h => rows.push([h.no, h.cond, h.ori, h.key ? h.key[1] + h.key[0] : '', isFinite(h.tilt) ? h.tilt.toFixed(2) : '', h.ws, h.we, h.n, h.m.toFixed(6), h.sd.toPrecision(5), h.sem.toPrecision(4)].concat(...h.c.map(s => [s.m.toFixed(6), s.sd.toPrecision(5)]))));
+  } else {
+    rows.push(['回', '条件', '置き方', 't(s)', 'ax(m/s2)', 'ay(m/s2)', 'az(m/s2)', '|a|(m/s2)']);
+    history.forEach(h => h.d.t.forEach((t, i) => rows.push([h.no, h.cond, h.ori, t.toFixed(4), h.d.x[i].toFixed(6), h.d.y[i].toFixed(6), h.d.z[i].toFixed(6), h.d.a[i].toFixed(6)])));
+  }
+  const text = '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const d = new Date(), p2 = n => String(n).padStart(2, '0'), stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
+  a.href = url; a.download = `${kind === 'sum' ? 'matome' : 'namadata'}_${stamp}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
 /* ---------- render each tab ---------- */
 function render(final) {
   const t = R.t.length ? R.t[R.t.length - 1] : 0;
@@ -2520,7 +2642,9 @@ function render(final) {
   const L = R.t.length - 1, cur = running && L >= 0 ? s[L] : null, curIn = running && L >= 0 && R.t[L] >= (+$('ws').value || 0) && R.t[L] <= (+$('we').value || STOP);
   $('live').hidden = !(running && tab !== 't1' && L >= 0);
   if (running && L >= 0) { $('liveV').textContent = cur.toFixed(3) + ' m/s²'; $('liveN').textContent = curIn ? `→ ②のヒストグラムに追加中（${v.length} 個目）` : (R.t[L] < (+$('ws').value || 0) ? '（区間の前：ヒストグラムには入りません）' : '（区間の後：ヒストグラムには入りません）'); }
+  if (running && L >= 0 && tab === 't6') { const oi = orientInfo(L - 30, L + 1); $('liveN').textContent = '置き方：' + (oi.label || '―') + (oi.key && oi.label === FACE[oi.key][1] ? `（傾き ${oi.tilt.toFixed(1)}°）` : ''); }
   const unit = 'm/s²';
+  if (tab === 't6' || final) drawSix();
   // ②
   if (tab === 't2' || final) {
     const ws = +$('ws').value || 0, we = +$('we').value || STOP;
@@ -2594,7 +2718,7 @@ function render(final) {
       $('s4').innerHTML = statsHTML([['データ数 N', rr.length], ['|Δa| の平均', g3(m)], ['⟨|Δa|²⟩', g3(q * 1e6), '×10⁻⁶ (m/s²)²', true], ['σx²＋σy²＋σz²', g3(vs * 1e6), '×10⁻⁶ (m/s²)²', true], ['σx', g3(sx.sd)], ['σy', g3(sy.sd)], ['σz', g3(sz.sd)], ['山の位置の予想 √2·s', g3(Math.SQRT2 * sM)]]);
     } else { hist($('c4'), [], {}); $('s4').innerHTML = ''; }
   }
-  // ⑤ device check
+  // ⑥ device check
   if (final && R.t.length > 10) {
     const dur = R.t[R.t.length - 1] - R.t[0], rate = (R.t.length - 1) / dur;
     const u = [...new Set(R.z.map(a => +a.toFixed(7)))].sort((a, b) => a - b); let step = Infinity; for (let i = 1; i < u.length; i++) step = Math.min(step, u[i] - u[i - 1]);
@@ -2606,6 +2730,10 @@ function render(final) {
 
 /* ---------- events ---------- */
 $('bStart').onclick = start;
+document.querySelectorAll('[data-csv]').forEach(b => b.onclick = () => saveCSV(b.dataset.csv));
+const setDelay = s => { delay = s; [[0, 'dl0'], [5, 'dl5'], [10, 'dl10']].forEach(([k, id]) => $(id).setAttribute('aria-pressed', k === s)); };
+$('dl0').onclick = () => setDelay(0); $('dl5').onclick = () => setDelay(5); $('dl10').onclick = () => setDelay(10);
+$('gloc').onchange = () => render(true);
 $('bStop').onclick = stop;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   tab = b.dataset.t;
@@ -2637,6 +2765,7 @@ let resetArm = 0;
 $('bReset').onclick = () => {
   if (!resetArm) { resetArm = setTimeout(() => { resetArm = 0; $('bReset').textContent = 'リセット'; }, 3000); $('bReset').textContent = 'もう一度押すと消去'; return; }
   clearTimeout(resetArm); resetArm = 0; $('bReset').textContent = 'リセット';
+  if (waiting) cancelWait();
   if (running) stop();
   clear(); measureNo = 0; lockW = null; userW = false; source = ''; history.length = 0; sel.length = 0; selManual = false; curId = 0; drawHistory();
   $('cmpBox').hidden = true; $('prevHint').hidden = false; $('bStart').textContent = '開始';
