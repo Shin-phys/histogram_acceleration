@@ -188,20 +188,13 @@ input[type=number]{width:7em}
     <div class="fig"><canvas id="c6"></canvas></div>
     <p class="q">どの面でも重力は同じはずです。平均の差は、±σ/√N（平均の不確かさ）と比べて大きいですか？</p>
   </div>
-  <div class="card">
-    <b>表と裏をペアにすると</b>
-    <p class="mute">ある軸の＋側を上にしたときの読みを r₊、−側を上にしたときの読みを r₋（マイナスの値）とします。センサーの読みが「真の値×目盛りの倍率＋ゼロ点のずれ」だとすると、2つを足すと重力が消えてゼロ点のずれだけが残り、引くとゼロ点のずれが消えて g だけが残ります。</p>
-    <div id="axes6"><p class="mute">表と裏の両方を測った軸から表示されます。</p></div>
-    <p class="q">軸によって g の推定がそろわないのはなぜだろう？各マスの傾きと、表の「傾きで成分が小さくなる量」を比べてみよう。</p>
-  </div>
-  <div class="card terms"><b>次の段階</b><span class="mute">（傾きの影響を考えてから開こう）</span>
-    <details id="absDet"><summary>|a| を使って計算し直す</summary>
-      <p>|a| は向きに関係しない大きさなので、スマホが傾いても変わりません。そこで、表の面の |a| を ＋、裏の面の |a| を −として、同じように (r₊−r₋)/2 と (r₊+r₋)/2 を計算します。他の軸のゼロ点のずれが少しだけ混ざりますが、傾き8°でも0.003 m/s²程度です。</p>
-      <div id="abs6"></div>
-    </details>
-  </div>
-  <div class="card terms"><b>もっと調べる</b><span class="mute">（タップで開く）</span>
+  <div class="card terms"><b>もっと調べる（探究向け）</b><span class="mute">（タップで開く・上から順に）</span>
+    <details><summary>表と裏をペアにして計算する</summary><p>ある軸の＋側を上にしたときの読みを r₊、−側を上にしたときの読みを r₋（マイナスの値）とします。センサーの読みが「真の値×目盛りの倍率＋ゼロ点のずれ」だとすると、2つを足すと重力が消えてゼロ点のずれだけが残り、引くとゼロ点のずれが消えて g だけが残ります。</p>
+      <div id="axes6"><p class="mute">表と裏の両方を測った軸から表示されます。</p></div>
+      <p class="q">軸によって g の推定がそろわないのはなぜだろう？各マスの傾きと、表の「傾きで成分が小さくなる量」を比べてみよう。</p></details>
     <details><summary>傾きの影響はどのくらい？</summary><p>ペアの計算に使う「軸の成分」は、傾きθのとき |a|×cosθ になり、|a|×(1−cosθ) だけ小さくなります。1°で約0.0015、3°で約0.013、5°で約0.037、8°で約0.095 m/s²。スマホを立てると数度傾くことが多いので、立てた向きの軸ほど影響が大きくなります。一方、|a| は向きに関係しない大きさなので、傾いても変わりません。</p></details>
+    <details id="absDet"><summary>|a| を使って計算し直す</summary><p>|a| は向きに関係しない大きさなので、スマホが傾いても変わりません。そこで、表の面の |a| を ＋、裏の面の |a| を −として、同じように (r₊−r₋)/2 と (r₊+r₋)/2 を計算します。他の軸のゼロ点のずれが少しだけ混ざりますが、傾き8°でも0.003 m/s²程度です。</p>
+      <div id="abs6"></div></details>
     <details><summary>σ（ばらつき）は、どこに付いている？</summary><p>面ごとの x・y・z 成分のσです。σが大きいのは「いつも同じセンサーの軸」でしょうか、それとも「そのとき鉛直になっていた軸」でしょうか。</p><div class="scroll"><table><thead><tr><td>面</td><td>σx</td><td>σy</td><td>σz</td></tr></thead><tbody id="sig6"></tbody></table></div></details>
   </div>
   <div class="card"><b>データを保存する</b>
@@ -2577,7 +2570,7 @@ function drawSix() {
   $('six').innerHTML = FACES.map(([k, , short]) => {
     const h = P[k]; if (!h) return `<div class="slot"><b>${short}</b>まだ</div>`;
     const d = h.m - g, z = d / h.sem;
-    return `<div class="slot done"><b>${short}</b><span class="v num">${fmtPM(h.m, h.sem, 1)}</span><br>g との差 <span class="num">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(4)}</span>（σ/√N の<span class="num">${Math.abs(z) >= 10 ? Math.abs(z).toFixed(0) : Math.abs(z).toFixed(1)}</span>倍）<br>傾き <span class="num${h.tilt > 5 ? ' warn' : ''}">${h.tilt.toFixed(1)}°${h.tilt > 5 ? '（大きい）' : ''}</span>・${esc(h.no)}${h.no === 'サンプル' ? '' : '回目'}</div>`;
+    return `<div class="slot done"><b>${short}</b><span class="v num">${fmtPM(h.m, h.sem, 1)}</span><br>g との差 <span class="num">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(4)}</span>（σ/√N の<span class="num">${Math.abs(z) >= 10 ? Math.abs(z).toFixed(0) : Math.abs(z).toFixed(1)}</span>倍）<br>傾き <span class="num">${h.tilt.toFixed(1)}°</span>・${esc(h.no)}${h.no === 'サンプル' ? '' : '回目'}</div>`;
   }).join('') + `<div class="mute" style="grid-column:1/-1">${done} / 6 面</div>`;
   // chart
   const { x, W, H } = canv($('c6')), C = col(); x.clearRect(0, 0, W, H);
