@@ -187,14 +187,19 @@ input[type=number]{width:7em}
     <div class="mute">6つの面の |a| の平均（エラーバーは ±σ/√N、点線は g）</div>
     <div class="fig"><canvas id="c6"></canvas></div>
     <p class="q">どの面でも重力は同じはずです。平均の差は、±σ/√N（平均の不確かさ）と比べて大きいですか？</p>
+    <p class="q">表と裏（反対向きの面）の値を平均すると、3つの軸でどうなるだろう？このスマホで測った重力加速度は、いくらと言えばよいだろう？マスの値を使って計算してみよう。</p>
+  </div>
+  <div class="card terms"><b>答え合わせ</b><span class="mute">（自分で計算してから開こう）</span>
+    <details id="ansDet"><summary>表と裏の平均</summary>
+      <p>センサーの各軸には、何も加わらなくても0にならない「ゼロ点のずれ」があります。表と裏では重力の向きが逆になるのに、ゼロ点のずれは同じ向きに加わるので、片方は大きく、片方は小さく読みます。だから、表と裏を平均するとゼロ点のずれが打ち消し合い、差の半分がゼロ点のずれになります。</p>
+      <div id="ans6"></div>
+    </details>
   </div>
   <div class="card terms"><b>もっと調べる（探究向け）</b><span class="mute">（タップで開く・上から順に）</span>
     <details><summary>表と裏をペアにして計算する</summary><p>ある軸の＋側を上にしたときの読みを r₊、−側を上にしたときの読みを r₋（マイナスの値）とします。センサーの読みが「真の値×目盛りの倍率＋ゼロ点のずれ」だとすると、2つを足すと重力が消えてゼロ点のずれだけが残り、引くとゼロ点のずれが消えて g だけが残ります。</p>
       <div id="axes6"><p class="mute">表と裏の両方を測った軸から表示されます。</p></div>
-      <p class="q">軸によって g の推定がそろわないのはなぜだろう？各マスの傾きと、表の「傾きで成分が小さくなる量」を比べてみよう。</p></details>
+      <p class="q">成分で計算すると、軸によって g の推定がそろわず、答え合わせ（|a| で計算）の値とも違うことがあります。なぜだろう？各マスの傾きと、表の「傾きで成分が小さくなる量」を比べてみよう。</p></details>
     <details><summary>傾きの影響はどのくらい？</summary><p>ペアの計算に使う「軸の成分」は、傾きθのとき |a|×cosθ になり、|a|×(1−cosθ) だけ小さくなります。1°で約0.0015、3°で約0.013、5°で約0.037、8°で約0.095 m/s²。スマホを立てると数度傾くことが多いので、立てた向きの軸ほど影響が大きくなります。一方、|a| は向きに関係しない大きさなので、傾いても変わりません。</p></details>
-    <details id="absDet"><summary>|a| を使って計算し直す</summary><p>|a| は向きに関係しない大きさなので、スマホが傾いても変わりません。そこで、表の面の |a| を ＋、裏の面の |a| を −として、同じように (r₊−r₋)/2 と (r₊+r₋)/2 を計算します。他の軸のゼロ点のずれが少しだけ混ざりますが、傾き8°でも0.003 m/s²程度です。</p>
-      <div id="abs6"></div></details>
     <details><summary>σ（ばらつき）は、どこに付いている？</summary><p>面ごとの x・y・z 成分のσです。σが大きいのは「いつも同じセンサーの軸」でしょうか、それとも「そのとき鉛直になっていた軸」でしょうか。</p><div class="scroll"><table><thead><tr><td>面</td><td>σx</td><td>σy</td><td>σz</td></tr></thead><tbody id="sig6"></tbody></table></div></details>
   </div>
   <div class="card"><b>データを保存する</b>
@@ -2607,17 +2612,21 @@ function drawSix() {
       <tr><td>目盛りの倍率 g の推定÷g</td><td class="num">${(gE / g).toFixed(4)}</td></tr></tbody></table></div>` };
   });
   $('axes6').innerHTML = rows.length ? rows.map(r => r.html).join('') + (rows.length >= 2 ? `<p class="mute">g の推定（${rows.map(r => r.n + '軸 ' + r.gE.toFixed(4)).join('、')}）は、ゼロ点のずれを打ち消した値です。軸どうしで差が残るのは、目盛りの倍率の違いでしょうか、それとも別の原因でしょうか？</p>` : '') : '<p class="mute">表と裏の両方を測った軸から表示されます。</p>';
-  const ab = AX.filter(([n]) => P['+' + n] && P['-' + n]).map(([n, , up, dn]) => {
-    const p = P['+' + n], q = P['-' + n], u = 0.5 * Math.hypot(p.sem, q.sem), gE = (p.m + q.m) / 2, b = (p.m - q.m) / 2, old = rows.find(r => r.n === n);
-    return { n, gE, html: `<div class="ax"><b>${n} 軸</b>（${up} ↔ ${dn}）<table><tbody>
-      <tr><td>＋|a|（${up}）</td><td class="num">${fmtPM(p.m, p.sem, 1)}</td></tr>
-      <tr><td>−|a|（${dn}）</td><td class="num">${fmtPM(-q.m, q.sem, 1)}</td></tr>
-      <tr><td><b>g の推定</b></td><td class="num"><b>${fmtPM(gE, u, 1)}</b></td></tr>
-      <tr><td><b>ゼロ点のずれ</b></td><td class="num"><b>${fmtPM(b, u, 1)}</b></td></tr>
-      <tr><td>目盛りの倍率 g の推定÷g</td><td class="num">${(gE / g).toFixed(4)}</td></tr>
-      <tr><td class="mute">（成分で計算した g の推定）</td><td class="num mute">${old.gE.toFixed(4)}</td></tr></tbody></table></div>` };
-  });
-  $('abs6').innerHTML = ab.length ? ab.map(r => r.html).join('') + (ab.length >= 2 ? (() => { const gs = ab.map(r => r.gE), sp = Math.max(...gs) - Math.min(...gs), so = Math.max(...rows.map(r => r.gE)) - Math.min(...rows.map(r => r.gE)); return `<p class="mute">軸ごとの g の推定の差（最大−最小）：成分で計算 <b class="num">${so.toFixed(4)}</b> → |a| で計算 <b class="num">${sp.toFixed(4)}</b> m/s²</p>`; })() : '') : '<p class="mute">表と裏の両方を測った軸から表示されます。</p>';
+  const pr = AX.filter(([n]) => P['+' + n] && P['-' + n]).map(([n, , up, dn]) => { const p = P['+' + n].m, q = P['-' + n].m; return { n, up, dn, p, q, gE: (p + q) / 2, b: (p - q) / 2 }; });
+  if (!pr.length) $('ans6').innerHTML = '<p class="mute">表と裏の両方を測った軸から表示されます。</p>';
+  else {
+    let h = `<div class="scroll"><table><thead><tr><td>軸</td><td>表</td><td>裏</td><td><b>平均</b></td><td>ゼロ点の<br>ずれ</td></tr></thead><tbody>` +
+      pr.map(r => `<tr><td>${r.n}<br><span class="mute" style="font-size:12px">${r.up}／${r.dn}</span></td><td class="num">${r.p.toFixed(4)}</td><td class="num">${r.q.toFixed(4)}</td><td class="num"><b>${r.gE.toFixed(4)}</b></td><td class="num">${r.b >= 0 ? '+' : '−'}${Math.abs(r.b).toFixed(4)}</td></tr>`).join('') +
+      `</tbody></table></div><p class="mute">表：画面が上・下端が下・左側面が下、裏：その反対の面（単位 m/s²）</p>`;
+    const gs = pr.map(r => r.gE), M = gs.reduce((s, v) => s + v, 0) / gs.length;
+    if (gs.length >= 2) {
+      const sd = Math.sqrt(gs.reduce((s, v) => s + (v - M) ** 2, 0) / (gs.length - 1)), dd = sd > 1e-6 ? Math.min(6, Math.max(0, -Math.floor(Math.log10(sd)))) : 4, e1 = sd > 1e-6 ? +sd.toPrecision(1) : 0;
+      const dg = M - g;
+      h += `<p>${gs.length === 3 ? '3つの軸' : gs.length + 'つの軸'}の平均は <b class="num">${M.toFixed(dd)} ± ${e1.toFixed(dd)} m/s²</b>（±は軸どうしのばらつき）。これが、このスマホで測った重力加速度です。</p>
+      <p>入力した g（${$('gloc').value}）との差は <b class="num">${dg >= 0 ? '+' : '−'}${Math.abs(dg).toFixed(Math.max(3, dd))}</b> m/s²（${dg >= 0 ? '+' : '−'}${Math.abs(dg / g * 100).toFixed(2)}%）。${Math.abs(dg) > 3 * sd && gs.every(v => (v - g) * dg > 0) ? 'ばらつきよりずっと大きな差が、どの軸にも同じ向きに残っています。これはセンサーの「目盛りの倍率（感度）」のずれと考えられ、向きを変えても打ち消せません。ばらつきが小さい（精密）ことと、正しい（正確）ことは別なのです。' : (Math.abs(dg) > 3 * sd ? '軸によって g より大きかったり小さかったりします。軸ごとに目盛りの倍率が違うのかもしれません。' : '軸どうしのばらつきの範囲で、g と一致しています。')}</p>`;
+    } else h += '<p class="mute">ほかの軸も表と裏を測ると、軸どうしで比べられます。</p>';
+    $('ans6').innerHTML = h;
+  }
   $('sig6').innerHTML = FACES.filter(q => P[q[0]]).map(q => { const c = P[q[0]].c, mx = Math.max(...c.map(s => s.sd)); return `<tr><td>${q[2]}</td>${c.map(s => `<td class="num${s.sd === mx ? ' warn' : ''}">${g3(s.sd, 2)}</td>`).join('')}</tr>`; }).join('') || '<tr><td colspan="4" class="mute">まだありません</td></tr>';
 }
 /* ---------- CSV ---------- */
